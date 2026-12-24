@@ -126,11 +126,10 @@ const plain = h => new DOMParser().parseFromString(h, 'text/html').body.textCont
 const found = new Map(); let findNo = 0, lastQ = '';
 function panel(open) { $('res').hidden = !open; document.body.classList.toggle('searching', open); }
 function setup(msg) { panel(true); findNo++; $('rt').textContent = 'Aktifkan pencarian YouTube'; $('rs').textContent = msg || ''; $('hits').replaceChildren(); $('attr').hidden = true; $('setup').hidden = false; $('org').textContent = location.origin + '/*'; $('out').hidden = !lastQ; }
-let only = false; try { only = localStorage.lantuninKaraoke === '1'; } catch {}
-$('ko').setAttribute('aria-pressed', only);
-$('ko').onclick = () => { only = !only; $('ko').setAttribute('aria-pressed', only); try { localStorage.lantuninKaraoke = only ? '1' : '0'; } catch {} if (lastQ) search(lastQ); };
+// Pencarian selalu untuk versi karaoke: kata "karaoke" ditambahkan, lalu judul yang bukan karaoke disaring.
+const isKaraoke = t => /karaoke|karoke|instrumental|minus one|tanpa vo[ck]al|no vocal|backing track/i.test(t);
 async function search(q) {
-  lastQ = q; if (only && !/karaoke/i.test(q)) q += ' karaoke'; if (!apiKey()) return setup();
+  lastQ = q; if (!/karaoke/i.test(q)) q += ' karaoke'; if (!apiKey()) return setup();
   const no = ++findNo; panel(true); $('setup').hidden = true; $('attr').hidden = false; $('rt').textContent = `Hasil untuk "${q}"`; $('rs').textContent = 'Mencari…'; $('hits').replaceChildren();
   let items = found.get(q);
   if (!items) {
@@ -143,10 +142,10 @@ async function search(q) {
         if (shared) { console.warn('YouTube API:', j.error?.message); $('rs').textContent = 'Pencarian YouTube sedang bermasalah. Anda masih bisa menempel link video di kotak pencarian.'; return; }
         return setup(/referer|referrer/i.test(why) ? 'Kunci ini belum mengizinkan alamat aplikasi. Tambahkan alamat di langkah 3.' : /not been used|disabled|accessNotConfigured/i.test(why) ? 'YouTube Data API v3 belum diaktifkan untuk kunci ini. Lihat langkah 1.' : 'Kunci API ditolak oleh Google. Periksa lagi kuncinya.');
       }
-      items = (j.items || []).filter(x => x.id?.videoId).map(x => ({ id: x.id.videoId, title: plain(x.snippet.title), ch: plain(x.snippet.channelTitle) })); found.set(q, items);
+      items = (j.items || []).filter(x => x.id?.videoId).map(x => ({ id: x.id.videoId, title: plain(x.snippet.title), ch: plain(x.snippet.channelTitle) })).filter(x => isKaraoke(x.title)); found.set(q, items);
     } catch { if (no === findNo) $('rs').textContent = 'YouTube tidak bisa dihubungi. Periksa koneksi internet.'; return; }
   }
-  $('rs').textContent = items.length ? '' : 'Tidak ada video yang cocok. Coba judul lain.';
+  $('rs').textContent = items.length ? '' : 'Versi karaokenya tidak ditemukan. Coba tambah nama penyanyi, atau pakai file lagu dari PC.';
   $('hits').replaceChildren(...items.map(x => {
     const li = document.createElement('li'); li.innerHTML = '<img alt="" loading="lazy"><div><b></b><span></span></div><button class="hot p">Putar</button><button class="q">Antre</button>';
     li.querySelector('img').src = `https://i.ytimg.com/vi/${encodeURIComponent(x.id)}/mqdefault.jpg`; li.querySelector('b').textContent = x.title; li.querySelector('span').textContent = x.ch;
