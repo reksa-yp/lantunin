@@ -1,5 +1,5 @@
 // Ambil versi terbaru dari internet; kalau offline, pakai salinan tersimpan. YouTube tidak pernah disimpan.
-const NAME = 'lantunin-v7', FILES = ['./', 'app.js', 'config.js', 'engine.js', 'separate.js', 'demo-song.js', 'manifest.webmanifest', 'icon-192.png'];
+const NAME = 'lantunin-v8', FILES = ['./', 'app.js', 'config.js', 'engine.js', 'separate.js', 'demo-song.js', 'manifest.webmanifest', 'icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => /^(karaoke-pc|lantunin)-/.test(n) && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -122,8 +122,11 @@ const plain = h => new DOMParser().parseFromString(h, 'text/html').body.textCont
 const found = new Map(); let findNo = 0, lastQ = '';
 function panel(open) { $('res').hidden = !open; document.body.classList.toggle('searching', open); }
 function setup(msg) { panel(true); findNo++; $('rt').textContent = 'Aktifkan pencarian YouTube'; $('rs').textContent = msg || ''; $('hits').replaceChildren(); $('attr').hidden = true; $('setup').hidden = false; $('org').textContent = location.origin + '/*'; $('out').hidden = !lastQ; }
+let only = false; try { only = localStorage.lantuninKaraoke === '1'; } catch {}
+$('ko').setAttribute('aria-pressed', only);
+$('ko').onclick = () => { only = !only; $('ko').setAttribute('aria-pressed', only); try { localStorage.lantuninKaraoke = only ? '1' : '0'; } catch {} if (lastQ) search(lastQ); };
 async function search(q) {
-  lastQ = q; if (!apiKey()) return setup();
+  lastQ = q; if (only && !/karaoke/i.test(q)) q += ' karaoke'; if (!apiKey()) return setup();
   const no = ++findNo; panel(true); $('setup').hidden = true; $('attr').hidden = false; $('rt').textContent = `Hasil untuk "${q}"`; $('rs').textContent = 'Mencari…'; $('hits').replaceChildren();
   let items = found.get(q);
   if (!items) {
@@ -151,8 +154,8 @@ $('rx').onclick = () => { findNo++; panel(false); }; $('rk').onclick = () => set
 $('keyf').onsubmit = e => { e.preventDefault(); const k = $('apikey').value.trim(); $('apikey').value = ''; try { k ? localStorage.lantuninKey = k : delete localStorage.lantuninKey; } catch { return note('Browser ini tidak mengizinkan penyimpanan kunci.'); } if (!k) return setup('Kunci dihapus.'); if (lastQ) search(lastQ); else { panel(false); note('Kunci tersimpan. Sekarang ketik judul lagu lalu klik Cari.'); } };
 $('out').onclick = () => { window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(lastQ), '_blank'); note('Salin link videonya, lalu tempel di kotak pencarian.'); };
 $('find').onsubmit = async e => {
-  e.preventDefault(); let q = $('term').value.trim(); const id = ytId(q); if (!q) return;
-  if (!id) { if (!/karaoke/i.test(q)) { q += ' karaoke'; $('term').value = q; } return search(q); }
+  e.preventDefault(); const q = $('term').value.trim(), id = ytId(q); if (!q) return;
+  if (!id) return search(q);
   $('term').value = ''; $('go').textContent = 'Cari'; panel(false); const s = addYT(id);
   try { const j = await (await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id))).json(); s.title = j.title; s.artist = 'YouTube, ' + j.author_name; list(); save(); if (cur === s) { $('title').textContent = s.title; draw(); } } catch {}
 };
@@ -176,9 +179,10 @@ $('micg').oninput = $('echo').oninput = micSet;
 $('bars').innerHTML = Array.from({ length: 13 }, (_, i) => `<i class="${i === 6 ? 'z' : ''}"></i>`).join('');
 function setKey(k) { key = Math.max(-6, Math.min(6, k)); $('keyv').textContent = key > 0 ? '+' + key : key < 0 ? '−' + -key : 'Asli'; [...$('bars').children].forEach((b, i) => b.classList.toggle('on', i === key + 6)); send({ key }); locks(); }
 function tempo() { $('tmpv').textContent = $('tmp').value + '%'; const r = $('tmp').value / 100; send({ tempo: r }); $('vid').playbackRate = r; }
-function vocal() { const v = +$('voc').value; if (v) lastVocal = v; $('vocv').textContent = v ? v + '%' : 'Dihapus'; $('voct').textContent = v ? 'Hapus vokal' : 'Vokal asli'; send({ vocal: v / 100 }); }
+function vocal() { const v = +$('voc').value; if (v) lastVocal = v; $('vocv').textContent = cur?.type === 'yt' ? 'File PC saja' : cur?.mono ? 'Rekaman mono' : v ? v + '%' : 'Dihapus'; $('voct').textContent = v ? 'Hapus vokal' : 'Vokal asli'; send({ vocal: v / 100 }); }
 function locks() {
   const y = cur?.type === 'yt', nv = y || cur?.mono; $('kd').disabled = y || key <= -6; $('ku').disabled = y || key >= 6; $('tmp').disabled = y; $('voc').disabled = $('voct').disabled = !!nv;
+  if (y) $('vocv').textContent = 'File PC saja'; else vocal();
 }
 $('restart').innerHTML = icon('prev'); $('next').innerHTML = icon('next'); $('full').innerHTML = icon('full'); $('voli').innerHTML = icon('vol');
 $('ku').onclick = () => setKey(key + 1); $('kd').onclick = () => setKey(key - 1);
