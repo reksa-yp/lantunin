@@ -103,7 +103,7 @@ async function playYT(s, no, autoplay) {
   try { await loadYT(); } catch { return note('YouTube tidak bisa dihubungi. Periksa koneksi internet.'); }
   if (no !== loadNo) return;
   const d = document.createElement('div'); $('ytbox').append(d);
-  yt = new YT.Player(d, { width: '100%', height: '100%', videoId: s.vid, playerVars: { autoplay: autoplay ? 1 : 0, rel: 0, playsinline: 1, origin: location.origin }, events: {
+  yt = new YT.Player(d, { width: '100%', height: '100%', videoId: s.vid, playerVars: { autoplay: autoplay ? 1 : 0, rel: 0, playsinline: 1, controls: 0, fs: 0, iv_load_policy: 3, origin: location.origin }, events: {
     onReady: e => { if (no !== loadNo) return; e.target.setVolume(+$('vol').value); },
     onStateChange: e => { if (no !== loadNo) return; playing = e.data === 1; document.body.classList.toggle('ytidle', [0, 2, 5].includes(e.data)); s.dur = yt.getDuration() || 0; if (e.data === 0) advance(); draw(); },
     onPlaybackRateChange: e => { if (no !== loadNo) return; $('tmp').value = e.data * 100; $('tmpv').textContent = Math.round(e.data * 100) + '%'; },
@@ -198,7 +198,7 @@ $('ku').onclick = () => setKey(key + 1); $('kd').onclick = () => setKey(key - 1)
 $('tmp').oninput = tempo; $('voc').oninput = vocal; $('voct').onclick = () => { $('voc').value = +$('voc').value ? 0 : 100; vocal(); };
 $('vol').oninput = () => { const v = +$('vol').value; $('volv').textContent = v + '%'; if (gain) gain.gain.value = v / 100; yt?.setVolume?.(v); };
 $('play').onclick = () => setPlay(!playing); $('restart').onclick = () => seekTo(0); $('next').onclick = advance;
-$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('stage').requestFullscreen?.().catch(() => note('Layar penuh tidak diizinkan di sini.'));
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('stage').requestFullscreen?.().then(() => cur?.type === 'yt' && screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => note('Layar penuh tidak diizinkan di sini.'));
 $('seek').oninput = () => { dragging = true; $('now').textContent = mmss($('seek').value / 1000 * (cur?.dur || 0)); };
 $('seek').onchange = () => { dragging = false; seekTo($('seek').value / 1000 * (cur?.dur || 0)); };
 addEventListener('keydown', e => {
@@ -272,7 +272,7 @@ if (PC) {
 }
 // ---------- Pembaruan ----------
 // Saat merilis: samakan VERSI dengan "version" di version.json, dan ganti NAME di sw.js.
-const VERSI = '1.4', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
+const VERSI = '1.5', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
 const store = { get(k) { try { return localStorage[k]; } catch {} }, set(k, v) { try { localStorage[k] = v; } catch {} } };
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 let update = null, updateLast = 0;

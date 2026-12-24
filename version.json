@@ -1,7 +1,8 @@
 {
-  "version": "1.4",
+  "version": "1.5",
   "notes": [
-    "Support Developer tampil setiap aplikasi dibuka"
+    "Tampilan video lebih bersih, tanpa tombol bawaan YouTube",
+    "Tombol layar penuh di HP"
   ],
   "apk": {
     "version": "1.0",
