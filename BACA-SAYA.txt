@@ -1,0 +1,32 @@
+LANTUNIN (DEMO)
+
+Cara menjalankan di Windows 10/11
+1. Klik kanan file zip, pilih Extract All.
+2. Klik dua kali JALANKAN.bat. Aplikasi terbuka di jendela Edge.
+3. Biarkan jendela hitam tetap terbuka selama dipakai.
+
+GitHub Pages
+1. Buat repository baru (misalnya lantunin), pilih Public.
+2. Add file > Upload files, seret semua ISI folder ini, lalu Commit changes.
+3. Settings > Pages > Deploy from a branch > main > / (root) > Save.
+4. Buka https://USERNAME.github.io/lantunin/
+Jangan unggah file lagu ke repository. Pilih lagu lewat tombol di aplikasi.
+
+Cara lain (XAMPP): salin folder ini ke htdocs, lalu buka http://localhost/nama-folder/
+
+YouTube
+- Tulis judul, klik Cari, lalu pilih Putar atau Antre. Hasilnya tampil di dalam aplikasi.
+- Pencarian butuh kunci YouTube Data API v3 (gratis). Panduannya muncul di aplikasi saat pertama mencari.
+- Tanpa kunci, tempel link video YouTube di kotak yang sama.
+- Memakai pemutar resmi YouTube, jadi iklan bisa muncul.
+- Transpose, tempo, dan hapus vokal tidak berlaku untuk lagu YouTube.
+
+File dari PC (MP3, WAV, M4A, MP4)
+- Vokal dihapus otomatis, nada bisa diubah -6 sampai +6.
+- Hasil terbaik dari rekaman stereo. Rekaman mono tidak bisa dipisahkan.
+- Lirik: sertakan file .lrc dengan nama yang sama dengan lagunya.
+
+Mikrofon
+- Pakai headset atau jauhkan mik dari speaker supaya tidak berdenging.
+
+Pintasan: Spasi = putar/jeda, panah atas/bawah = naik/turun nada.

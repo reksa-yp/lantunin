@@ -1,0 +1,18 @@
+# Lantunin
+
+Aplikasi karaoke yang berjalan di browser: https://reksa-yp.github.io/lantunin/
+
+- Putar video karaoke YouTube lewat pemutar resminya, dengan antrean lagu
+- Transpose −6 sampai +6, atur tempo, dan hapus vokal untuk file lagu dari PC
+- Lirik berjalan dari file `.lrc`
+- Mikrofon dengan gema
+
+File lagu diproses di komputer pengguna dan tidak diunggah ke mana pun.
+
+## Pencarian YouTube
+
+Butuh kunci YouTube Data API v3. Panduannya muncul di aplikasi saat pertama kali mencari, dan kuncinya hanya disimpan di browser. Tanpa kunci, tempel link video di kotak pencarian.
+
+## Menjalankan di PC
+
+Unduh repository ini, lalu klik dua kali `JALANKAN.bat` (Windows).

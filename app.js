@@ -1,0 +1,247 @@
+{
+const $ = id => document.getElementById(id);
+// Fitur penuh (YouTube, mikrofon) aktif di GitHub Pages, hosting sendiri, dan localhost. Tidak aktif di pratinjau Claude.
+const PC = window.self === window.top && /^https?:$/.test(location.protocol) && !/claude|anthropic/.test(location.hostname);
+const I = { play: 'M6 4l14 8-14 8z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', up: 'M12 5l8 9h-5v6H9v-6H4z', prev: 'M5 4h3v16H5zM20 4v16L9 12z', next: 'M16 4h3v16h-3zM4 4l11 8-11 8z', vol: 'M3 9v6h4l6 5V4L7 9zM16 8q4 4 0 8v-2.5q1.5-1.5 0-3z', full: 'M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z', x: 'M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z' };
+const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+const cover = s => {
+  const c = document.createElement('span'); c.className = 'cv'; const h = [...s.title].reduce((a, x) => (a * 31 + x.charCodeAt(0)) >>> 0, 7);
+  c.style.setProperty('--c', ['#e3244f', '#321d86', '#0b7fab', '#d9480f'][h % 4]);
+  if (s.type === 'yt') c.style.backgroundImage = `url(https://i.ytimg.com/vi/${s.vid}/mqdefault.jpg)`; else c.innerHTML = '<svg viewBox="0 0 512 512" aria-hidden="true"><path d="M144 112v204q0 72 60 72c62 0 52-84 108-84s50 84 96 62" fill="none" stroke="currentColor" stroke-width="58" stroke-linecap="round"/><circle cx="330" cy="172" r="46" fill="#ffcf33"/></svg>';
+  return c;
+};
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const queue = []; let cur = null, uid = 0, key = 0, playing = false, t = 0, wall = 0, loadNo = 0, dragging = false, lastVocal = 100;
+const note = s => { $('note').textContent = s; };
+
+// ---------- Audio ----------
+let ctx, gain, node, engine, useWorklet = false, ready;
+function audio() {
+  return ready ||= (async () => {
+    ctx = new (window.AudioContext || webkitAudioContext)(); gain = ctx.createGain(); gain.gain.value = $('vol').value / 100; gain.connect(ctx.destination);
+    try {
+      await ctx.audioWorklet.addModule('engine.js');
+      node = new AudioWorkletNode(ctx, 'karaoke', { numberOfInputs: 0, outputChannelCount: [2] });
+      node.port.onmessage = e => { if (e.data.id === loadNo) tick(e.data.t, e.data.ended); }; useWorklet = true;
+    } catch {
+      engine = new KaraokeEngine(ctx.sampleRate); node = ctx.createScriptProcessor(2048, 0, 2);
+      node.onaudioprocess = e => { engine.render(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1)); tick(engine.time(), engine.ended); };
+    }
+    node.connect(gain);
+  })();
+}
+const send = m => { if (useWorklet) node.port.postMessage(m); else engine?.message(m); };
+function tick(time, ended) { if (!cur || cur.type === 'yt') return; t = time; wall = performance.now(); if (ended && playing) { playing = false; advance(); } }
+
+// ---------- Hapus vokal ----------
+const jobs = {}; let worker;
+try { worker = new Worker('separate.js'); worker.onmessage = ({ data }) => { const j = jobs[data.id]; if (!j) return; 'progress' in data ? j.progress(data.progress) : (delete jobs[data.id], j.done(data)); };
+  worker.onerror = () => { worker = null; for (const k in jobs) { jobs[k].retry(); delete jobs[k]; } }; } catch {}
+function separate(L, R, sr, id, progress) {
+  return new Promise(done => {
+    const local = () => setTimeout(() => done(separateVocals(L, R, sr)), 30);
+    if (!worker) return local();
+    jobs[id] = { progress, done, retry: local }; worker.postMessage({ id, L, R, sr });
+  });
+}
+
+// ---------- Memuat lagu ----------
+async function select(s, autoplay) {
+  const no = ++loadNo; stopYT(); playing = false; send({ playing: false }); cur = s; t = 0; wall = performance.now(); setKey(0); $('tmp').value = 100; tempo();
+  $('vid').hidden = true; $('vid').pause(); $('ytbox').hidden = true; $('stage').classList.toggle('media', s.type === 'yt' || !!s.video); $('info').hidden = s.type === 'yt' || !!s.video;
+  $('title').textContent = s.title; $('sub').textContent = s.artist || ''; lineNo = -2; locks(); draw(); list();
+  if (s.type === 'yt') { note('Lagu YouTube diputar oleh pemutar resmi YouTube. Nada dan vokal hanya bisa diubah untuk file dari PC.'); return playYT(s, no, autoplay); }
+  if (!autoplay && !s.L) { if (s.demo) note('Tekan Putar untuk mulai. Vokal lagu contoh ini dihapus otomatis.'); return; }
+  try {
+    await audio(); ctx.resume();
+    if (!s.L) {
+      note('Membuka lagu…'); await new Promise(r => setTimeout(r, 30));
+      if (s.demo) Object.assign(s, makeDemoSong(ctx.sampleRate));
+      else { const b = await ctx.decodeAudioData(await s.file.arrayBuffer()); s.L = b.getChannelData(0).slice(); s.R = (b.numberOfChannels > 1 ? b.getChannelData(1) : s.L).slice(); }
+      s.dur = s.L.length / ctx.sampleRate;
+    }
+  } catch { if (no === loadNo) { note(`File "${s.title}" tidak bisa dibuka. Coba format MP3, WAV, atau MP4.`); cur = s; } return; }
+  if (no !== loadNo) return;
+  send({ load: [s.L, s.R], id: no, key, tempo: $('tmp').value / 100, vocal: $('voc').value / 100 });
+  if (s.video) { $('vid').src = s.url; $('vid').hidden = false; }
+  if (!s.iL && !s.mono) {
+    note('Menghapus vokal…');
+    const r = await separate(s.L, s.R, ctx.sampleRate, ++uid, p => { if (no === loadNo) note(`Menghapus vokal… ${Math.round(p * 100)}%`); });
+    if (r.mono) s.mono = true; else { s.iL = r.L; s.iR = r.R; }
+    if (no !== loadNo) { return; }
+  }
+  if (s.iL) { send({ inst: [s.iL, s.iR] }); note('Vokal sudah dipisahkan. Geser Vokal penyanyi kalau mau dibantu suara aslinya.'); }
+  else note('Rekaman ini mono, jadi vokalnya tidak bisa dipisahkan dengan cara demo ini.');
+  // Hanya simpan data audio untuk lagu yang sedang diputar supaya memori tidak penuh.
+  queue.forEach(x => { if (x !== s) { x.L = x.R = x.iL = x.iR = null; } });
+  locks(); if (autoplay) setPlay(true);
+}
+function setPlay(on) {
+  if (!cur) return;
+  if (cur.type === 'yt') { if (yt?.playVideo) on ? yt.playVideo() : yt.pauseVideo(); return; }
+  if (!cur.L) { if (on) select(cur, true); return; }
+  playing = on; ctx.resume(); send({ playing: on }); wall = performance.now();
+  if (cur.video) on ? $('vid').play().catch(() => {}) : $('vid').pause(); draw();
+}
+function seekTo(s) {
+  s = Math.max(0, s); t = s; wall = performance.now(); lineNo = -2;
+  if (cur?.type === 'yt') yt?.seekTo?.(s, true); else { send({ seek: s }); if (cur?.video) $('vid').currentTime = s; }
+}
+function advance() { const i = queue.indexOf(cur), n = queue[i + 1]; if (n) select(n, true); else { seekTo(0); setPlay(false); note('Antrean habis. Tambahkan lagu lagi.'); draw(); } }
+
+// ---------- YouTube (pemutar resmi, hanya versi PC) ----------
+let yt, ytReady;
+const ytId = u => (u.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]{11})/) || u.match(/^([\w-]{11})$/) || [])[1];
+function loadYT() {
+  return ytReady ||= new Promise((ok, no) => {
+    window.onYouTubeIframeAPIReady = ok; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { ytReady = null; no(); }; document.head.append(s);
+  });
+}
+function stopYT() { try { yt?.destroy(); } catch {} yt = null; $('ytbox').innerHTML = ''; }
+async function playYT(s, no, autoplay) {
+  $('ytbox').hidden = false;
+  try { await loadYT(); } catch { return note('YouTube tidak bisa dihubungi. Periksa koneksi internet.'); }
+  if (no !== loadNo) return;
+  const d = document.createElement('div'); $('ytbox').append(d);
+  yt = new YT.Player(d, { width: '100%', height: '100%', videoId: s.vid, playerVars: { autoplay: autoplay ? 1 : 0, rel: 0, playsinline: 1, origin: location.origin }, events: {
+    onReady: e => { if (no !== loadNo) return; e.target.setVolume(+$('vol').value); },
+    onStateChange: e => { if (no !== loadNo) return; playing = e.data === 1; s.dur = yt.getDuration() || 0; if (e.data === 0) advance(); draw(); },
+    onError: () => { if (no === loadNo) note('Video ini tidak bisa diputar di luar YouTube. Coba versi karaoke dari kanal lain.'); } } });
+}
+$('find').hidden = !PC; $('ytmsg').hidden = PC;
+if (!PC) $('ytmsg').textContent = 'YouTube dan mikrofon aktif di versi GitHub Pages atau PC. Di halaman ini keduanya diblokir oleh browser.';
+$('term').oninput = () => { $('go').textContent = ytId($('term').value.trim()) ? 'Tambah' : 'Cari'; };
+function addYT(id, title, artist, now) {
+  const s = { id: ++uid, type: 'yt', vid: id, title: title || 'Video YouTube', artist: artist || 'YouTube' }; queue.push(s); list(); save(); draw();
+  if (now || !playing) { select(s, true); if (matchMedia('(max-width:1050px)').matches) $('stage').scrollIntoView({ block: 'nearest' }); } else note(`"${s.title}" masuk antrean.`);
+  return s;
+}
+const apiKey = () => { try { return localStorage.lantuninKey || window.LANTUNIN_YT_KEY || ''; } catch { return window.LANTUNIN_YT_KEY || ''; } };
+const plain = h => new DOMParser().parseFromString(h, 'text/html').body.textContent;
+const found = new Map(); let findNo = 0, lastQ = '';
+function panel(open) { $('res').hidden = !open; document.body.classList.toggle('searching', open); }
+function setup(msg) { panel(true); findNo++; $('rt').textContent = 'Aktifkan pencarian YouTube'; $('rs').textContent = msg || ''; $('hits').replaceChildren(); $('attr').hidden = true; $('setup').hidden = false; $('org').textContent = location.origin + '/*'; $('out').hidden = !lastQ; }
+async function search(q) {
+  lastQ = q; if (!apiKey()) return setup();
+  const no = ++findNo; panel(true); $('setup').hidden = true; $('attr').hidden = false; $('rt').textContent = `Hasil untuk "${q}"`; $('rs').textContent = 'Mencari…'; $('hits').replaceChildren();
+  let items = found.get(q);
+  if (!items) {
+    try {
+      const r = await fetch('https://www.googleapis.com/youtube/v3/search?' + new URLSearchParams({ part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: 25, regionCode: 'ID', q, key: apiKey() })), j = await r.json();
+      if (no !== findNo) return;
+      if (!r.ok) {
+        const why = JSON.stringify(j.error || {});
+        if (/quota|rateLimit/i.test(why)) { $('rs').textContent = 'Jatah pencarian YouTube hari ini sudah habis. Anda masih bisa menempel link video di kotak pencarian.'; return; }
+        return setup(/referer|referrer/i.test(why) ? 'Kunci ini belum mengizinkan alamat aplikasi. Tambahkan alamat di langkah 3.' : /not been used|disabled|accessNotConfigured/i.test(why) ? 'YouTube Data API v3 belum diaktifkan untuk kunci ini. Lihat langkah 1.' : 'Kunci API ditolak oleh Google. Periksa lagi kuncinya.');
+      }
+      items = (j.items || []).filter(x => x.id?.videoId).map(x => ({ id: x.id.videoId, title: plain(x.snippet.title), ch: plain(x.snippet.channelTitle) })); found.set(q, items);
+    } catch { if (no === findNo) $('rs').textContent = 'YouTube tidak bisa dihubungi. Periksa koneksi internet.'; return; }
+  }
+  $('rs').textContent = items.length ? '' : 'Tidak ada video yang cocok. Coba judul lain.';
+  $('hits').replaceChildren(...items.map(x => {
+    const li = document.createElement('li'); li.innerHTML = '<img alt="" loading="lazy"><div><b></b><span></span></div><button class="hot p">Putar</button><button class="q">Antre</button>';
+    li.querySelector('img').src = `https://i.ytimg.com/vi/${encodeURIComponent(x.id)}/mqdefault.jpg`; li.querySelector('b').textContent = x.title; li.querySelector('span').textContent = x.ch;
+    li.querySelector('.p').onclick = () => { panel(false); addYT(x.id, x.title, 'YouTube, ' + x.ch, true); };
+    li.querySelector('.q').onclick = e => { addYT(x.id, x.title, 'YouTube, ' + x.ch); e.target.textContent = 'Masuk antrean'; e.target.disabled = true; };
+    return li;
+  }));
+}
+$('rx').onclick = () => { findNo++; panel(false); }; $('rk').onclick = () => setup();
+$('keyf').onsubmit = e => { e.preventDefault(); const k = $('apikey').value.trim(); $('apikey').value = ''; try { k ? localStorage.lantuninKey = k : delete localStorage.lantuninKey; } catch { return note('Browser ini tidak mengizinkan penyimpanan kunci.'); } if (!k) return setup('Kunci dihapus.'); if (lastQ) search(lastQ); else { panel(false); note('Kunci tersimpan. Sekarang ketik judul lagu lalu klik Cari.'); } };
+$('out').onclick = () => { window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(lastQ), '_blank'); note('Salin link videonya, lalu tempel di kotak pencarian.'); };
+$('find').onsubmit = async e => {
+  e.preventDefault(); let q = $('term').value.trim(); const id = ytId(q); if (!q) return;
+  if (!id) { if (!/karaoke/i.test(q)) { q += ' karaoke'; $('term').value = q; } return search(q); }
+  $('term').value = ''; $('go').textContent = 'Cari'; panel(false); const s = addYT(id);
+  try { const j = await (await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id))).json(); s.title = j.title; s.artist = 'YouTube, ' + j.author_name; list(); save(); if (cur === s) { $('title').textContent = s.title; draw(); } } catch {}
+};
+const save = () => { try { localStorage.karaokeYT = JSON.stringify(queue.filter(s => s.type === 'yt').map(({ vid, title, artist }) => ({ vid, title, artist }))); } catch {} };
+
+// ---------- Mikrofon (versi PC) ----------
+let mic; $('micbox').hidden = !PC;
+$('mic').onclick = async () => {
+  if (mic) { mic.stream.getTracks().forEach(x => x.stop()); mic.out.disconnect(); mic.delay.disconnect(); mic = null; $('mic').textContent = 'Nyalakan mik'; $('micv').textContent = 'Mati'; return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); await audio(); ctx.resume();
+    const src = ctx.createMediaStreamSource(stream), out = ctx.createGain(), delay = ctx.createDelay(1), wet = ctx.createGain(); delay.delayTime.value = 0.19;
+    src.connect(out); out.connect(ctx.destination); out.connect(delay); delay.connect(wet); wet.connect(delay); wet.connect(ctx.destination);
+    mic = { stream, out, delay, wet }; micSet(); $('mic').textContent = 'Matikan mik';
+  } catch { note('Mikrofon tidak bisa dipakai. Izinkan akses mikrofon di browser.'); }
+};
+function micSet() { if (!mic) return; mic.out.gain.value = $('micg').value / 100; mic.wet.gain.value = $('echo').value / 100; $('micv').textContent = $('micg').value + '%'; }
+$('micg').oninput = $('echo').oninput = micSet;
+
+// ---------- Kontrol ----------
+$('bars').innerHTML = Array.from({ length: 13 }, (_, i) => `<i class="${i === 6 ? 'z' : ''}"></i>`).join('');
+function setKey(k) { key = Math.max(-6, Math.min(6, k)); $('keyv').textContent = key > 0 ? '+' + key : key < 0 ? '−' + -key : 'Asli'; [...$('bars').children].forEach((b, i) => b.classList.toggle('on', i === key + 6)); send({ key }); locks(); }
+function tempo() { $('tmpv').textContent = $('tmp').value + '%'; const r = $('tmp').value / 100; send({ tempo: r }); $('vid').playbackRate = r; }
+function vocal() { const v = +$('voc').value; if (v) lastVocal = v; $('vocv').textContent = v ? v + '%' : 'Dihapus'; $('voct').textContent = v ? 'Hapus vokal' : 'Vokal asli'; send({ vocal: v / 100 }); }
+function locks() {
+  const y = cur?.type === 'yt', nv = y || cur?.mono; $('kd').disabled = y || key <= -6; $('ku').disabled = y || key >= 6; $('tmp').disabled = y; $('voc').disabled = $('voct').disabled = !!nv;
+}
+$('restart').innerHTML = icon('prev'); $('next').innerHTML = icon('next'); $('full').innerHTML = icon('full'); $('voli').innerHTML = icon('vol');
+$('ku').onclick = () => setKey(key + 1); $('kd').onclick = () => setKey(key - 1);
+$('tmp').oninput = tempo; $('voc').oninput = vocal; $('voct').onclick = () => { $('voc').value = +$('voc').value ? 0 : 100; vocal(); };
+$('vol').oninput = () => { const v = +$('vol').value; $('volv').textContent = v + '%'; if (gain) gain.gain.value = v / 100; yt?.setVolume?.(v); };
+$('play').onclick = () => setPlay(!playing); $('restart').onclick = () => seekTo(0); $('next').onclick = advance;
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('stage').requestFullscreen?.().catch(() => note('Layar penuh tidak diizinkan di sini.'));
+$('seek').oninput = () => { dragging = true; $('now').textContent = mmss($('seek').value / 1000 * (cur?.dur || 0)); };
+$('seek').onchange = () => { dragging = false; seekTo($('seek').value / 1000 * (cur?.dur || 0)); };
+addEventListener('keydown', e => {
+  if (e.target.matches('input,button') && !(e.target.type === 'range' && e.code === 'Space')) return;
+  if (e.code === 'Space') { e.preventDefault(); setPlay(!playing); } else if (cur?.type !== 'yt' && e.code === 'ArrowUp') { e.preventDefault(); setKey(key + 1); } else if (cur?.type !== 'yt' && e.code === 'ArrowDown') { e.preventDefault(); setKey(key - 1); }
+});
+
+// ---------- File dan lirik ----------
+function parseLRC(txt) {
+  const L = []; for (const row of txt.split(/\r?\n/)) { const m = [...row.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)], s = row.replace(/\[[^\]]*\]|<[^>]*>/g, '').trim(); if (s) m.forEach(x => L.push({ s, t: +x[1] * 60 + parseFloat(x[2].replace(':', '.')) })); }
+  L.sort((a, b) => a.t - b.t); return L.map((x, i) => [{ s: x.s, t: x.t, e: Math.min(L[i + 1]?.t ?? x.t + 5, x.t + 7) }]);
+}
+$('files').onchange = async e => {
+  const f = [...e.target.files]; e.target.value = ''; const base = n => n.replace(/\.[^.]+$/, ''), lrc = {};
+  for (const x of f) if (/\.lrc$/i.test(x.name)) lrc[base(x.name).toLowerCase()] = parseLRC(await x.text());
+  let first; for (const x of f) if (!/\.lrc$/i.test(x.name)) { const n = base(x.name), video = /^video/.test(x.type), s = { id: ++uid, type: 'file', file: x, title: n, artist: video ? 'Video dari PC' : 'File dari PC', video, url: video ? URL.createObjectURL(x) : '', lines: lrc[n.toLowerCase()] }; delete lrc[n.toLowerCase()]; queue.push(s); first ||= s; }
+  for (const k in lrc) { const s = queue.find(q => q.title.toLowerCase() === k); if (s) { s.lines = lrc[k]; lineNo = -2; } }
+  list(); if (first && !playing) select(first, true);
+};
+
+// ---------- Antrean ----------
+function list() {
+  $('q').replaceChildren(...queue.map((s, i) => {
+    const li = document.createElement('li'); li.className = s === cur ? 'on' : '';
+    li.innerHTML = `<button class="pick"><div><b></b><span></span></div></button><button class="ic" aria-label="Naikkan urutan" ${i ? '' : 'disabled'}>${icon('up')}</button><button class="ic" aria-label="Hapus dari antrean">${icon('x')}</button>`;
+    li.querySelector('b').textContent = s.title; li.querySelector('.pick').prepend(cover(s)); li.querySelector('.pick div span').textContent = s === cur ? 'Di panggung' : s.artist;
+    const [a, b, c] = li.querySelectorAll('button'); a.onclick = () => select(s, true);
+    b.onclick = () => { queue.splice(i, 1); queue.splice(i - 1, 0, s); list(); save(); };
+    c.onclick = () => { queue.splice(i, 1); if (s.url) URL.revokeObjectURL(s.url); if (s === cur) { const n = queue[i] || queue[i - 1]; if (n) select(n, false); else { loadNo++; stopYT(); send({ playing: false }); playing = false; cur = null; $('ytbox').hidden = $('vid').hidden = true; $('stage').classList.remove('media'); $('info').hidden = false; $('title').textContent = 'Panggung kosong'; $('sub').textContent = 'Tambahkan lagu untuk mulai'; lineNo = -2; draw(); } } list(); save(); };
+    return li;
+  }));
+}
+
+// ---------- Layar ----------
+let lineNo = -2;
+function draw() { $('play').innerHTML = icon(playing ? 'pause' : 'play'); document.body.classList.toggle('playing', playing); $('cover').replaceChildren(...(cur ? [cover(cur)] : [])); $('bt').textContent = cur?.title || 'Belum ada lagu'; $('bs').textContent = cur?.artist || ''; $('play').setAttribute('aria-label', playing ? 'Jeda' : 'Putar'); $('dur').textContent = mmss(cur?.dur || 0); $('next').disabled = queue.indexOf(cur) >= queue.length - 1; }
+function lyrics(now) {
+  const box = $('lyr'), Ls = cur?.lines; if (!cur || cur.type === 'yt' || cur.video) { if (lineNo !== -3) { box.innerHTML = ''; lineNo = -3; } return; }
+  if (!Ls?.length) { if (lineNo !== -4) { box.innerHTML = '<small>Lirik belum ada untuk lagu ini. Tambahkan file .lrc dengan nama yang sama.</small>'; lineNo = -4; } return; }
+  let n = Ls.findIndex(l => now < l.at(-1).e + 0.15); if (n < 0) n = Ls.length - 1;
+  if (n !== lineNo) { lineNo = n; const c = document.createElement('div'), x = document.createElement('div'); c.className = 'cur'; x.className = 'nx'; Ls[n].forEach(w => { const s = document.createElement('span'); s.textContent = w.s; c.append(s); }); x.textContent = Ls[n + 1]?.map(w => w.s).join('') || ''; box.replaceChildren(c, x); }
+  [...box.firstChild.children].forEach((s, i) => { const w = Ls[n][i]; s.style.setProperty('--p', Math.max(0, Math.min(100, (now - w.t) / (w.e - w.t) * 100)) + '%'); });
+}
+function frame() {
+  if (cur?.type === 'yt' && yt?.getCurrentTime) t = yt.getCurrentTime() || 0;
+  const now = playing && cur?.type !== 'yt' ? t + Math.min(0.2, (performance.now() - wall) / 1000) * $('tmp').value / 100 : t;
+  if (!dragging) { $('now').textContent = mmss(now); $('seek').value = cur?.dur ? now / cur.dur * 1000 : 0; }
+  if (cur?.video && playing && Math.abs($('vid').currentTime - now) > 0.12) $('vid').currentTime = now;
+  lyrics(now); requestAnimationFrame(frame);
+}
+queue.push({ id: ++uid, type: 'demo', demo: true, title: 'Nyanyi Malam Ini', artist: 'Lagu contoh, dibuat khusus untuk demo', lines: demoLyrics(), dur: 76 * 60 / DEMO_BPM + 1.5 });
+if (PC) try { JSON.parse(localStorage.karaokeYT || '[]').forEach(s => /^[\w-]{11}$/.test(s.vid) && queue.push({ id: ++uid, type: 'yt', vid: s.vid, title: s.title, artist: s.artist })); } catch {}
+if (PC) {
+  const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.append(m);
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); $('install').hidden = false; $('install').onclick = () => { $('install').hidden = true; e.prompt(); }; });
+}
+vocal(); setKey(0); select(queue[0], false); frame();
+}
