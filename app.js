@@ -272,11 +272,12 @@ if (PC) {
 }
 // ---------- Pembaruan ----------
 // Saat merilis: samakan VERSI dengan "version" di version.json, dan ganti NAME di sw.js.
-const VERSI = '1.1', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
+const VERSI = '1.2', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
 const store = { get(k) { try { return localStorage[k]; } catch {} }, set(k, v) { try { localStorage[k] = v; } catch {} } };
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 let update = null, updateLast = 0;
-function popup({ title, sub, notes, help, yes, onYes, later }) {
+function popup({ title, sub, notes, help, yes, onYes, later, no = 'Nanti saja' }) {
+  $('upl').textContent = no;
   $('upt').textContent = title; $('upv').textContent = sub; $('upk').textContent = help || ''; $('upk').hidden = !help; $('upy').textContent = yes; $('upl').hidden = !later;
   $('upn').replaceChildren(...(notes || []).map(n => { const li = document.createElement('li'); li.textContent = n; return li; })); $('upn').hidden = !notes?.length;
   $('upy').onclick = () => { $('up').close(); onYes?.(); }; $('upl').onclick = () => { $('up').close(); later(); };
@@ -306,11 +307,25 @@ async function checkUpdate(manual) {
     const seen = store.get('lantuninVersi');
     if (!update && j.version === VERSI && seen !== VERSI) { if (seen || store.get('karaokeYT')) { if (!manual && !playing && !$('up').open) { popup({ title: 'Yang baru di Lantunin', sub: `Versi ${VERSI} sudah terpasang.`, notes: j.notes, yes: 'Mulai nyanyi' }); store.set('lantuninVersi', VERSI); } } else store.set('lantuninVersi', VERSI); }
   } catch { if (manual) popup({ title: 'Belum bisa memeriksa update', sub: 'Periksa koneksi internet, lalu coba lagi.', yes: 'Oke' }); }
+  if (!manual) greet();
   if (manual) { $('cek').disabled = false; $('cek').textContent = 'Periksa update'; }
 }
+// Dukungan sukarela lewat Saweria. Muncul sekali sehari saat aplikasi dibuka; tombolnya selalu ada di panel antrean.
+const SAWERIA = 'https://saweria.co/reksayp'; let greeted = false;
+function support() {
+  if ($('up').open) return;
+  popup({ title: 'Support Developer', sub: 'Terima kasih sudah memakai Lantunin! Aplikasi ini gratis. Kalau Anda suka, Anda bisa membantu developer lewat Saweria, berapa pun nominalnya.', help: 'Dukungan ini sukarela dan tidak membuka atau mengunci fitur apa pun.',
+    yes: 'Bantu lewat Saweria', no: 'Lain kali', later() {}, onYes() { if (APK) { location.href = SAWERIA; return; } const a = document.createElement('a'); a.href = SAWERIA; a.target = '_blank'; a.rel = 'noopener'; a.click(); } });
+}
+function greet() {
+  if (greeted) return; greeted = true; const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  if (store.get('lantuninSupport') === day || playing || !$('res').hidden || $('up').open || document.activeElement === $('term')) return;
+  store.set('lantuninSupport', day); support();
+}
+$('sup').hidden = !PC; $('sup').onclick = support;
 $('ver').hidden = !PC; $('vern').textContent = `Versi ${VERSI}`; $('cek').onclick = () => checkUpdate(true);
 if (PC) {
-  setTimeout(() => checkUpdate(), 2500); setInterval(() => checkUpdate(), 30 * 60e3); setInterval(() => offer(), 15e3);
+  setTimeout(() => checkUpdate(), 1200); setInterval(() => checkUpdate(), 30 * 60e3); setInterval(() => offer(), 15e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - updateLast > 5 * 60e3) checkUpdate(); });
 }
 vocal(); setKey(0); queue.length ? select(queue[0], false) : empty(); frame();

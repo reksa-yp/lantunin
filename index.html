@@ -69,7 +69,7 @@ main{grid-area:main;display:flex;flex-direction:column;gap:10px}
 .file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}.tip{font-size:14px;color:var(--soft)}
 </style>
 <section class="panel" id="queue"><h2>Antrean lagu</h2><ul id="q"></ul><p class="tip" id="noq">Belum ada lagu.</p><label class="file hot"><input type="file" id="files" accept="audio/*,video/*,.lrc" multiple aria-label="Tambah file lagu">Tambah file lagu</label>
-<p class="tip">MP3, WAV, M4A, atau MP4. Sertakan file .lrc bernama sama supaya liriknya tampil. File tetap di perangkat ini.</p><div id="ver"><span id="vern"></span><button id="cek">Periksa update</button></div></section>
+<p class="tip">MP3, WAV, M4A, atau MP4. Sertakan file .lrc bernama sama supaya liriknya tampil. File tetap di perangkat ini.</p><button id="sup">Support Developer</button><div id="ver"><span id="vern"></span><button id="cek">Periksa update</button></div></section>
 <style>
 #sound{grid-area:sound;display:grid;gap:22px;align-content:start}
 #sound label,.lab{display:flex;justify-content:space-between;gap:8px;font-weight:700}
@@ -125,6 +125,6 @@ header{flex-wrap:nowrap;gap:8px}.logo{font-size:0;gap:0;flex:none}.logo svg{widt
 }
 #hits button svg{width:18px;height:18px}#hits button span{color:inherit;font-size:inherit}
 </style>
-<dialog id="up" aria-labelledby="upt"><img src="icon-192.png" alt=""><h2 id="upt"></h2><p id="upv"></p><ul id="upn"></ul><p id="upk"></p><div><button class="hot" id="upy"></button><button id="upl">Nanti saja</button></div></dialog>
+<dialog id="up" aria-labelledby="upt"><img src="icon-192.png" alt=""><h2 id="upt"></h2><p id="upv"></p><ul id="upn"></ul><p id="upk"></p><div><button class="hot" id="upy"></button><button id="upl"></button></div></dialog>
 <script src="config.js"></script><script src="engine.js"></script><script src="separate.js"></script><script src="app.js"></script>
 </body></html>
