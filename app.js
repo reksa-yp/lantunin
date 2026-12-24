@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 // Fitur penuh (YouTube, mikrofon) aktif di GitHub Pages, hosting sendiri, dan localhost. Tidak aktif di pratinjau Claude.
 const PC = window.self === window.top && /^https?:$/.test(location.protocol) && !/claude|anthropic/.test(location.hostname);
-const I = { play: 'M6 4l14 8-14 8z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', up: 'M12 5l8 9h-5v6H9v-6H4z', prev: 'M5 4h3v16H5zM20 4v16L9 12z', next: 'M16 4h3v16h-3zM4 4l11 8-11 8z', vol: 'M3 9v6h4l6 5V4L7 9zM16 8q4 4 0 8v-2.5q1.5-1.5 0-3z', full: 'M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z', x: 'M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z' };
+const I = { play: 'M6 4l14 8-14 8z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', up: 'M12 5l8 9h-5v6H9v-6H4z', prev: 'M5 4h3v16H5zM20 4v16L9 12z', next: 'M16 4h3v16h-3zM4 4l11 8-11 8z', add: 'M10.5 4h3v6.500H20v3h-6.500V20h-3v-6.500H4v-3h6.500z', ok: 'M4 12.500l2-2 4 4 8-8.500 2 2L10 18.500z', vol: 'M3 9v6h4l6 5V4L7 9zM16 8q4 4 0 8v-2.5q1.5-1.5 0-3z', full: 'M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z', x: 'M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z' };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 const cover = s => {
   const c = document.createElement('span'); c.className = 'cv'; const h = [...s.title].reduce((a, x) => (a * 31 + x.charCodeAt(0)) >>> 0, 7);
@@ -47,17 +47,16 @@ function separate(L, R, sr, id, progress) {
 
 // ---------- Memuat lagu ----------
 async function select(s, autoplay) {
-  const no = ++loadNo; stopYT(); playing = false; send({ playing: false }); cur = s; t = 0; wall = performance.now(); setKey(0); const T = $('tmp'), yv = s.type === 'yt'; T.min = yv ? 50 : 70; T.max = yv ? 150 : 130; T.step = yv ? 25 : 5; T.value = 100; tempo();
+  const no = ++loadNo; stopYT(); playing = false; send({ playing: false }); cur = s; document.body.classList.toggle('yt', s.type === 'yt'); document.body.classList.toggle('ytidle', !autoplay); t = 0; wall = performance.now(); setKey(0); const T = $('tmp'), yv = s.type === 'yt'; T.min = yv ? 50 : 70; T.max = yv ? 150 : 130; T.step = yv ? 25 : 5; T.value = 100; tempo();
   $('vid').hidden = true; $('vid').pause(); $('ytbox').hidden = true; $('stage').classList.toggle('media', s.type === 'yt' || !!s.video); $('info').hidden = s.type === 'yt' || !!s.video;
   $('title').textContent = s.title; $('sub').textContent = s.artist || ''; lineNo = -2; locks(); draw(); list();
-  if (s.type === 'yt') { note('Diputar lewat pemutar resmi YouTube. Mau nada lain atau tanpa vokal? Pilih versinya di panel Atur suara.'); return playYT(s, no, autoplay); }
-  if (!autoplay && !s.L) { if (s.demo) note('Tekan Putar untuk mulai. Vokal lagu contoh ini dihapus otomatis.'); return; }
+  if (s.type === 'yt') { note('Mau nada lain atau tanpa vokal? Pilih versinya di Atur suara.'); return playYT(s, no, autoplay); }
+  if (!autoplay && !s.L) return note('Tekan Putar untuk mulai.');
   try {
     await audio(); ctx.resume();
     if (!s.L) {
       note('Membuka lagu…'); await new Promise(r => setTimeout(r, 30));
-      if (s.demo) Object.assign(s, makeDemoSong(ctx.sampleRate));
-      else { const b = await ctx.decodeAudioData(await s.file.arrayBuffer()); s.L = b.getChannelData(0).slice(); s.R = (b.numberOfChannels > 1 ? b.getChannelData(1) : s.L).slice(); }
+      { const b = await ctx.decodeAudioData(await s.file.arrayBuffer()); s.L = b.getChannelData(0).slice(); s.R = (b.numberOfChannels > 1 ? b.getChannelData(1) : s.L).slice(); }
       s.dur = s.L.length / ctx.sampleRate;
     }
   } catch { if (no === loadNo) { note(`File "${s.title}" tidak bisa dibuka. Coba format MP3, WAV, atau MP4.`); cur = s; } return; }
@@ -71,7 +70,7 @@ async function select(s, autoplay) {
     if (no !== loadNo) { return; }
   }
   if (s.iL) { send({ inst: [s.iL, s.iR] }); note('Vokal sudah dipisahkan. Geser Vokal penyanyi kalau mau dibantu suara aslinya.'); }
-  else note('Rekaman ini mono, jadi vokalnya tidak bisa dipisahkan dengan cara demo ini.');
+  else note('Rekaman ini mono, jadi vokalnya tidak bisa dipisahkan.');
   // Hanya simpan data audio untuk lagu yang sedang diputar supaya memori tidak penuh.
   queue.forEach(x => { if (x !== s) { x.L = x.R = x.iL = x.iR = null; } });
   locks(); if (autoplay) setPlay(true);
@@ -106,7 +105,7 @@ async function playYT(s, no, autoplay) {
   const d = document.createElement('div'); $('ytbox').append(d);
   yt = new YT.Player(d, { width: '100%', height: '100%', videoId: s.vid, playerVars: { autoplay: autoplay ? 1 : 0, rel: 0, playsinline: 1, origin: location.origin }, events: {
     onReady: e => { if (no !== loadNo) return; e.target.setVolume(+$('vol').value); },
-    onStateChange: e => { if (no !== loadNo) return; playing = e.data === 1; s.dur = yt.getDuration() || 0; if (e.data === 0) advance(); draw(); },
+    onStateChange: e => { if (no !== loadNo) return; playing = e.data === 1; document.body.classList.toggle('ytidle', [0, 2, 5].includes(e.data)); s.dur = yt.getDuration() || 0; if (e.data === 0) advance(); draw(); },
     onPlaybackRateChange: e => { if (no !== loadNo) return; $('tmp').value = e.data * 100; $('tmpv').textContent = Math.round(e.data * 100) + '%'; },
     onError: () => { if (no === loadNo) note('Video ini tidak bisa diputar di luar YouTube. Coba versi karaoke dari kanal lain.'); } } });
 }
@@ -124,7 +123,10 @@ const apiKey = () => { if (shared) return shared; try { return localStorage.lant
 $('rk').hidden = !!shared;
 const plain = h => new DOMParser().parseFromString(h, 'text/html').body.textContent;
 const found = new Map(); let findNo = 0, lastQ = '';
-function panel(open) { $('res').hidden = !open; document.body.classList.toggle('searching', open); }
+function show(open) { $('res').hidden = !open; document.body.classList.toggle('searching', open); if (open) $('res').scrollTop = 0; }
+// Tombol kembali di HP menutup hasil pencarian.
+function panel(open) { const was = !$('res').hidden; show(open); try { if (open && !was) history.pushState({ res: 1 }, ''); else if (!open && was && history.state?.res) history.back(); } catch {} }
+addEventListener('popstate', () => { findNo++; show(false); });
 function setup(msg) { panel(true); findNo++; $('rt').textContent = 'Aktifkan pencarian YouTube'; $('rs').textContent = msg || ''; $('hits').replaceChildren(); $('attr').hidden = true; $('setup').hidden = false; $('org').textContent = location.origin + '/*'; $('out').hidden = !lastQ; }
 // Pencarian selalu untuk versi karaoke: kata "karaoke" ditambahkan, lalu judul yang bukan karaoke disaring.
 const isKaraoke = t => /karaoke|karoke|instrumental|minus one|tanpa vo[ck]al|no vocal|backing track/i.test(t);
@@ -145,12 +147,12 @@ async function search(q) {
       items = (j.items || []).filter(x => x.id?.videoId).map(x => ({ id: x.id.videoId, title: plain(x.snippet.title), ch: plain(x.snippet.channelTitle) })).filter(x => isKaraoke(x.title)); found.set(q, items);
     } catch { if (no === findNo) $('rs').textContent = 'YouTube tidak bisa dihubungi. Periksa koneksi internet.'; return; }
   }
-  $('rs').textContent = items.length ? '' : 'Versi karaokenya tidak ditemukan. Coba tambah nama penyanyi, atau pakai file lagu dari PC.';
+  $('rs').textContent = items.length ? '' : 'Versi karaokenya tidak ditemukan. Coba tambah nama penyanyi, atau pakai file lagu sendiri.';
   $('hits').replaceChildren(...items.map(x => {
-    const li = document.createElement('li'); li.innerHTML = '<img alt="" loading="lazy"><div><b></b><span></span></div><button class="hot p">Putar</button><button class="q">Antre</button>';
-    li.querySelector('img').src = `https://i.ytimg.com/vi/${encodeURIComponent(x.id)}/mqdefault.jpg`; li.querySelector('b').textContent = x.title; li.querySelector('span').textContent = x.ch;
+    const li = document.createElement('li'); li.innerHTML = '<img alt="" loading="lazy"><div><b></b><span></span></div><button class="hot p" aria-label="Putar">' + icon('play') + '<span>Putar</span></button><button class="q" aria-label="Masukkan antrean">' + icon('add') + '<span>Antre</span></button>';
+    li.querySelector('img').src = `https://i.ytimg.com/vi/${encodeURIComponent(x.id)}/mqdefault.jpg`; li.querySelector('b').textContent = x.title; li.querySelector('div span').textContent = x.ch;
     li.querySelector('.p').onclick = () => { panel(false); addYT(x.id, x.title, 'YouTube, ' + x.ch, true); };
-    li.querySelector('.q').onclick = e => { addYT(x.id, x.title, 'YouTube, ' + x.ch); e.target.textContent = 'Masuk antrean'; e.target.disabled = true; };
+    li.querySelector('.q').onclick = e => { const b = e.currentTarget; addYT(x.id, x.title, 'YouTube, ' + x.ch); b.innerHTML = icon('ok') + '<span>Masuk antrean</span>'; b.setAttribute('aria-label', 'Sudah masuk antrean'); b.disabled = true; };
     return li;
   }));
 }
@@ -161,6 +163,7 @@ $('keyf').onsubmit = e => { e.preventDefault(); const k = $('apikey').value.trim
 $('out').onclick = () => { window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(lastQ), '_blank'); note('Salin link videonya, lalu tempel di kotak pencarian.'); };
 $('find').onsubmit = async e => {
   e.preventDefault(); const q = $('term').value.trim(), id = ytId(q); if (!q) return;
+  $('term').blur();
   if (!id) return search(q);
   $('term').value = ''; $('go').textContent = 'Cari'; panel(false); const s = addYT(id);
   try { const j = await (await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id))).json(); s.title = j.title; s.artist = 'YouTube, ' + j.author_name; list(); save(); if (cur === s) { $('title').textContent = s.title; draw(); } } catch {}
@@ -211,7 +214,7 @@ function parseLRC(txt) {
 $('files').onchange = async e => {
   const f = [...e.target.files]; e.target.value = ''; const base = n => n.replace(/\.[^.]+$/, ''), lrc = {};
   for (const x of f) if (/\.lrc$/i.test(x.name)) lrc[base(x.name).toLowerCase()] = parseLRC(await x.text());
-  let first; for (const x of f) if (!/\.lrc$/i.test(x.name)) { const n = base(x.name), video = /^video/.test(x.type), s = { id: ++uid, type: 'file', file: x, title: n, artist: video ? 'Video dari PC' : 'File dari PC', video, url: video ? URL.createObjectURL(x) : '', lines: lrc[n.toLowerCase()] }; delete lrc[n.toLowerCase()]; queue.push(s); first ||= s; }
+  let first; for (const x of f) if (!/\.lrc$/i.test(x.name)) { const n = base(x.name), video = /^video/.test(x.type), s = { id: ++uid, type: 'file', file: x, title: n, artist: video ? 'Video sendiri' : 'File sendiri', video, url: video ? URL.createObjectURL(x) : '', lines: lrc[n.toLowerCase()] }; delete lrc[n.toLowerCase()]; queue.push(s); first ||= s; }
   for (const k in lrc) { const s = queue.find(q => q.title.toLowerCase() === k); if (s) { s.lines = lrc[k]; lineNo = -2; } }
   list(); if (first && !playing) select(first, true);
 };
@@ -219,22 +222,31 @@ $('files').onchange = async e => {
 // Dipanggil aplikasi Android saat ditutup atau layar mati.
 window.lantuninPause = () => { if (playing) setPlay(false); };
 
+// Panggung kosong: belum ada lagu di antrean.
+function empty() {
+  loadNo++; stopYT(); send({ playing: false }); playing = false; cur = null; t = 0; lineNo = -2;
+  $('ytbox').hidden = $('vid').hidden = true; $('stage').classList.remove('media'); document.body.classList.remove('yt'); $('info').hidden = false;
+  $('title').textContent = 'Mau nyanyi lagu apa?'; $('sub').textContent = PC ? 'Cari judulnya di atas, atau tambah file lagu sendiri.' : 'Tambah file lagu untuk mulai.';
+  note(''); setKey(0); vocal(); list(); draw();
+}
+
 // ---------- Antrean ----------
 function list() {
+  $('noq').hidden = queue.length > 0;
   $('q').replaceChildren(...queue.map((s, i) => {
     const li = document.createElement('li'); li.className = s === cur ? 'on' : '';
     li.innerHTML = `<button class="pick"><div><b></b><span></span></div></button><button class="ic" aria-label="Naikkan urutan" ${i ? '' : 'disabled'}>${icon('up')}</button><button class="ic" aria-label="Hapus dari antrean">${icon('x')}</button>`;
     li.querySelector('b').textContent = s.title; li.querySelector('.pick').prepend(cover(s)); li.querySelector('.pick div span').textContent = s === cur ? 'Di panggung' : s.artist;
     const [a, b, c] = li.querySelectorAll('button'); a.onclick = () => select(s, true);
     b.onclick = () => { queue.splice(i, 1); queue.splice(i - 1, 0, s); list(); save(); };
-    c.onclick = () => { queue.splice(i, 1); if (s.url) URL.revokeObjectURL(s.url); if (s === cur) { const n = queue[i] || queue[i - 1]; if (n) select(n, false); else { loadNo++; stopYT(); send({ playing: false }); playing = false; cur = null; $('ytbox').hidden = $('vid').hidden = true; $('stage').classList.remove('media'); $('info').hidden = false; $('title').textContent = 'Panggung kosong'; $('sub').textContent = 'Tambahkan lagu untuk mulai'; lineNo = -2; draw(); } } list(); save(); };
+    c.onclick = () => { queue.splice(i, 1); if (s.url) URL.revokeObjectURL(s.url); if (s === cur) { const n = queue[i] || queue[i - 1]; if (n) select(n, false); else empty(); } list(); save(); };
     return li;
   }));
 }
 
 // ---------- Layar ----------
 let lineNo = -2;
-function draw() { $('play').innerHTML = icon(playing ? 'pause' : 'play'); document.body.classList.toggle('playing', playing); $('cover').replaceChildren(...(cur ? [cover(cur)] : [])); $('bt').textContent = cur?.title || 'Belum ada lagu'; $('bs').textContent = cur?.artist || ''; $('play').setAttribute('aria-label', playing ? 'Jeda' : 'Putar'); $('dur').textContent = mmss(cur?.dur || 0); $('next').disabled = queue.indexOf(cur) >= queue.length - 1; }
+function draw() { $('play').innerHTML = icon(playing ? 'pause' : 'play'); document.body.classList.toggle('playing', playing); $('cover').replaceChildren(...(cur ? [cover(cur)] : [])); $('bt').textContent = cur?.title || 'Belum ada lagu'; $('bs').textContent = cur?.artist || ''; $('play').setAttribute('aria-label', playing ? 'Jeda' : 'Putar'); $('dur').textContent = mmss(cur?.dur || 0); $('play').disabled = $('restart').disabled = !cur; $('next').disabled = !cur || queue.indexOf(cur) >= queue.length - 1; }
 function lyrics(now) {
   const box = $('lyr'), Ls = cur?.lines; if (!cur || cur.type === 'yt' || cur.video) { if (lineNo !== -3) { box.innerHTML = ''; lineNo = -3; } return; }
   if (!Ls?.length) { if (lineNo !== -4) { box.innerHTML = '<small>Lirik belum ada untuk lagu ini. Tambahkan file .lrc dengan nama yang sama.</small>'; lineNo = -4; } return; }
@@ -249,7 +261,6 @@ function frame() {
   if (cur?.video && playing && Math.abs($('vid').currentTime - now) > 0.12) $('vid').currentTime = now;
   lyrics(now); requestAnimationFrame(frame);
 }
-queue.push({ id: ++uid, type: 'demo', demo: true, title: 'Nyanyi Malam Ini', artist: 'Lagu contoh, dibuat khusus untuk demo', lines: demoLyrics(), dur: 76 * 60 / DEMO_BPM + 1.5 });
 if (PC) try { JSON.parse(localStorage.karaokeYT || '[]').forEach(s => /^[\w-]{11}$/.test(s.vid) && queue.push({ id: ++uid, type: 'yt', vid: s.vid, title: s.title, artist: s.artist })); } catch {}
 if (PC) {
   const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.append(m);
@@ -259,5 +270,5 @@ if (PC) {
   addEventListener('beforeinstallprompt', e => { if (/Android/.test(navigator.userAgent)) return; e.preventDefault(); ask = e; });
   $('install').onclick = () => { if (ask) { ask.prompt(); ask = null; } else location.href = location.hostname === 'localhost' ? 'https://reksa-yp.github.io/lantunin/pasang.html' : 'pasang.html'; };
 }
-vocal(); setKey(0); select(queue[0], false); frame();
+vocal(); setKey(0); queue.length ? select(queue[0], false) : empty(); frame();
 }

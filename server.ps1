@@ -1,7 +1,7 @@
 # Server kecil khusus komputer ini (localhost). Hanya melayani file demo di folder ini.
 $port = 8765
 $url = "http://localhost:$port/"
-$files = @{ '/' = 'index.html'; '/index.html' = 'index.html'; '/app.js' = 'app.js'; '/config.js' = 'config.js'; '/pasang.html' = 'pasang.html'; '/engine.js' = 'engine.js'; '/separate.js' = 'separate.js'; '/demo-song.js' = 'demo-song.js'; '/sw.js' = 'sw.js'; '/manifest.webmanifest' = 'manifest.webmanifest'; '/icon-192.png' = 'icon-192.png'; '/icon-512.png' = 'icon-512.png' }
+$files = @{ '/' = 'index.html'; '/index.html' = 'index.html'; '/app.js' = 'app.js'; '/config.js' = 'config.js'; '/pasang.html' = 'pasang.html'; '/engine.js' = 'engine.js'; '/separate.js' = 'separate.js'; '/sw.js' = 'sw.js'; '/manifest.webmanifest' = 'manifest.webmanifest'; '/icon-192.png' = 'icon-192.png'; '/icon-512.png' = 'icon-512.png' }
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add($url)
 try { $listener.Start() } catch { Write-Host "Port $port sedang dipakai. Tutup jendela Lantunin yang lain, lalu coba lagi."; Read-Host 'Tekan Enter'; exit 1 }
