@@ -306,7 +306,7 @@ if (PC) {
 const VERSI = '1.6', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
 const store = { get(k) { try { return localStorage[k]; } catch {} }, set(k, v) { try { localStorage[k] = v; } catch {} } };
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
-let update = null, updateLast = 0;
+let update = null, updateLast = 0; const returning = !!store.get('lantuninVersi') || JSON.parse(store.get('karaokeYT') || '[]').length > 0;
 function popup({ title, sub, notes, help, yes, onYes, later, no = 'Nanti saja', qr }) {
   $('upq').hidden = !qr;
   $('upl').textContent = no;
@@ -337,7 +337,7 @@ async function checkUpdate(manual) {
     else if (newer(j.version, VERSI)) update = { id: 'web' + j.version, version: j.version, notes: j.notes };
     if (update) offer(manual); else if (manual) popup({ title: 'Sudah versi terbaru', sub: `Lantunin versi ${VERSI}${APK ? `, aplikasi Android versi ${APK}` : ''}.`, yes: 'Oke' });
     const seen = store.get('lantuninVersi');
-    if (!update && j.version === VERSI && seen !== VERSI) { if (seen || store.get('karaokeYT')) { if (!manual && !playing && !$('up').open) { popup({ title: 'Yang baru di Lantunin', sub: `Versi ${VERSI} sudah terpasang.`, notes: j.notes, yes: 'Mulai nyanyi' }); store.set('lantuninVersi', VERSI); } } else store.set('lantuninVersi', VERSI); }
+    if (!update && j.version === VERSI && seen !== VERSI) { if (returning) { if (!manual && !playing && !chosen && $('res').hidden && !$('up').open) { popup({ title: 'Yang baru di Lantunin', sub: `Versi ${VERSI} sudah terpasang.`, notes: j.notes, yes: 'Mulai nyanyi' }); store.set('lantuninVersi', VERSI); } } else store.set('lantuninVersi', VERSI); }
   } catch { if (manual) popup({ title: 'Belum bisa memeriksa update', sub: 'Periksa koneksi internet, lalu coba lagi.', yes: 'Oke' }); }
   if (!manual) greet();
   if (manual) { $('cek').disabled = false; $('cek').textContent = 'Periksa update'; }
