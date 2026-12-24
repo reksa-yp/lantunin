@@ -46,8 +46,8 @@ function separate(L, R, sr, id, progress) {
 }
 
 // ---------- Memuat lagu ----------
-let busy = false;
-function select(s, autoplay) { busy = !!autoplay; const p = loadSong(s, autoplay), no = loadNo; return p.finally(() => { if (no === loadNo) { busy = false; native(); } }); }
+let busy = false, chosen = false;
+function select(s, autoplay) { busy = !!autoplay; if (autoplay) chosen = true; const p = loadSong(s, autoplay), no = loadNo; return p.finally(() => { if (no === loadNo) { busy = false; native(); } }); }
 async function loadSong(s, autoplay) {
   const no = ++loadNo; stopYT(); playing = false; send({ playing: false }); cur = s; document.body.classList.toggle('yt', s.type === 'yt'); document.body.classList.toggle('ytidle', !autoplay); t = 0; wall = performance.now(); setKey(0); const T = $('tmp'), yv = s.type === 'yt'; T.min = yv ? 50 : 70; T.max = yv ? 150 : 130; T.step = yv ? 25 : 5; T.value = 100; tempo();
   $('vid').hidden = true; $('vid').pause(); $('ytbox').hidden = true; $('stage').classList.toggle('media', s.type === 'yt' || !!s.video); $('info').hidden = s.type === 'yt' || !!s.video;
@@ -351,8 +351,8 @@ function support() {
 }
 function greet() {
   if (greeted) return; greeted = true;
-  if ($('up').open) return $('up').addEventListener('close', () => setTimeout(support, 300), { once: true });
-  if (!playing && $('res').hidden && document.activeElement !== $('term')) support();
+  if ($('up').open) return $('up').addEventListener('close', () => setTimeout(() => { if (!playing) support(); }, 300), { once: true });
+  if (!playing && !chosen && $('res').hidden && document.activeElement !== $('term')) support();
 }
 $('sup').hidden = !PC; $('sup').onclick = support;
 $('ver').hidden = !PC; $('vern').textContent = `Versi ${VERSI}`; $('cek').onclick = () => checkUpdate(true);
