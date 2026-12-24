@@ -117,7 +117,10 @@ function addYT(id, title, artist, now) {
   if (now || !playing) { select(s, true); if (matchMedia('(max-width:1050px)').matches) $('stage').scrollIntoView({ block: 'nearest' }); } else note(`"${s.title}" masuk antrean.`);
   return s;
 }
-const apiKey = () => { try { return localStorage.lantuninKey || window.LANTUNIN_YT_KEY || ''; } catch { return window.LANTUNIN_YT_KEY || ''; } };
+// Kunci bersama dari config.js didahulukan; kalau kosong, pakai kunci yang disimpan di browser ini.
+const shared = (window.LANTUNIN_YT_KEY || '').trim();
+const apiKey = () => { if (shared) return shared; try { return localStorage.lantuninKey || ''; } catch { return ''; } };
+$('rk').hidden = !!shared;
 const plain = h => new DOMParser().parseFromString(h, 'text/html').body.textContent;
 const found = new Map(); let findNo = 0, lastQ = '';
 function panel(open) { $('res').hidden = !open; document.body.classList.toggle('searching', open); }
@@ -136,6 +139,7 @@ async function search(q) {
       if (!r.ok) {
         const why = JSON.stringify(j.error || {});
         if (/quota|rateLimit/i.test(why)) { $('rs').textContent = 'Jatah pencarian YouTube hari ini sudah habis. Anda masih bisa menempel link video di kotak pencarian.'; return; }
+        if (shared) { console.warn('YouTube API:', j.error?.message); $('rs').textContent = 'Pencarian YouTube sedang bermasalah. Anda masih bisa menempel link video di kotak pencarian.'; return; }
         return setup(/referer|referrer/i.test(why) ? 'Kunci ini belum mengizinkan alamat aplikasi. Tambahkan alamat di langkah 3.' : /not been used|disabled|accessNotConfigured/i.test(why) ? 'YouTube Data API v3 belum diaktifkan untuk kunci ini. Lihat langkah 1.' : 'Kunci API ditolak oleh Google. Periksa lagi kuncinya.');
       }
       items = (j.items || []).filter(x => x.id?.videoId).map(x => ({ id: x.id.videoId, title: plain(x.snippet.title), ch: plain(x.snippet.channelTitle) })); found.set(q, items);
