@@ -272,7 +272,7 @@ if (PC) {
 }
 // ---------- Pembaruan ----------
 // Saat merilis: samakan VERSI dengan "version" di version.json, dan ganti NAME di sw.js.
-const VERSI = '1.3', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
+const VERSI = '1.4', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
 const store = { get(k) { try { return localStorage[k]; } catch {} }, set(k, v) { try { localStorage[k] = v; } catch {} } };
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 let update = null, updateLast = 0;
@@ -311,7 +311,7 @@ async function checkUpdate(manual) {
   if (!manual) greet();
   if (manual) { $('cek').disabled = false; $('cek').textContent = 'Periksa update'; }
 }
-// Dukungan sukarela lewat Saweria. Muncul sekali sehari saat aplikasi dibuka; tombolnya selalu ada di panel antrean.
+// Dukungan sukarela lewat Saweria. Muncul setiap aplikasi dibuka atau dimuat ulang; tombolnya selalu ada di panel antrean.
 const SAWERIA = 'https://saweria.co/reksayp'; let greeted = false;
 function support() {
   if ($('up').open) return;
@@ -319,9 +319,9 @@ function support() {
     yes: 'Bantu lewat Saweria', no: 'Lain kali', qr: !APK, later() {}, onYes() { if (APK) { location.href = SAWERIA; return; } const a = document.createElement('a'); a.href = SAWERIA; a.target = '_blank'; a.rel = 'noopener'; a.click(); } });
 }
 function greet() {
-  if (greeted) return; greeted = true; const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-  if (store.get('lantuninSupport') === day || playing || !$('res').hidden || $('up').open || document.activeElement === $('term')) return;
-  store.set('lantuninSupport', day); support();
+  if (greeted) return; greeted = true;
+  if ($('up').open) return $('up').addEventListener('close', () => setTimeout(support, 300), { once: true });
+  if (!playing && $('res').hidden && document.activeElement !== $('term')) support();
 }
 $('sup').hidden = !PC; $('sup').onclick = support;
 $('ver').hidden = !PC; $('vern').textContent = `Versi ${VERSI}`; $('cek').onclick = () => checkUpdate(true);
