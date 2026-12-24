@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -24,7 +25,9 @@ import android.widget.FrameLayout;
 /** Membuka situs Lantunin sebagai aplikasi. Video YouTube tetap diputar oleh pemutar resminya. */
 public class MainActivity extends Activity {
     static final String HOME = "https://reksa-yp.github.io/lantunin/";
-    static final int FILES = 1, MIC = 2;
+    static final int FILES = 1, MIC = 2, NOTIF = 3;
+    /** Dipakai MusicService untuk mengirim perintah tombol notifikasi. */
+    static MainActivity current;
 
     FrameLayout root;
     WebView web;
@@ -49,10 +52,51 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
-        s.setUserAgentString(s.getUserAgentString() + " LantuninApp/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " LantuninApp/1.1");
+        web.addJavascriptInterface(new Bridge(), "LantuninAndroid");
+        keepRenderer();
+        current = this;
         web.setWebViewClient(new Pages());
         web.setWebChromeClient(new Chrome());
         if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
+    }
+
+    /** Data lagu yang sedang di panggung, dikirim oleh halaman. Hanya menerima status, tidak memberi akses apa pun. */
+    static class Song { String kind = "", title = "", artist = ""; boolean playing, busy; long pos, dur; float speed = 1; }
+    Song song = new Song();
+    boolean hidden, askedNotif;
+
+    class Bridge {
+        @JavascriptInterface public void state(String kind, boolean playing, boolean busy, String title, String artist, double pos, double dur, double speed) {
+            final Song s = new Song();
+            s.kind = kind == null ? "" : kind; s.playing = playing; s.busy = busy; s.title = title; s.artist = artist;
+            s.pos = (long) (pos * 1000); s.dur = (long) (dur * 1000); s.speed = (float) speed;
+            runOnUiThread(new Runnable() { public void run() { update(s); } });
+        }
+    }
+
+    /** Pemutaran di latar belakang hanya untuk file milik pengguna, tidak untuk YouTube. */
+    void update(Song s) {
+        song = s;
+        if (!s.kind.equals("file")) { stopMusic(); return; }
+        if (!s.playing && !s.busy && MusicService.current == null) return;
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !askedNotif && !hidden && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            askedNotif = true; requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIF);
+        }
+        if (MusicService.current != null) MusicService.current.show(s);
+        else try { startService(new Intent(this, MusicService.class)); } catch (Exception e) { /* Android menolak bila aplikasi sudah lama di latar belakang */ }
+    }
+
+    void stopMusic() { stopService(new Intent(this, MusicService.class)); }
+
+    void command(String c, double v) {
+        web.onResume();
+        web.evaluateJavascript("window.lantuninCmd&&lantuninCmd('" + c + "'," + v + ")", null);
+    }
+
+    /** Android 8+: jangan turunkan prioritas proses halaman saat layar mati. */
+    void keepRenderer() {
+        try { WebView.class.getMethod("setRendererPriorityPolicy", int.class, boolean.class).invoke(web, 2, false); } catch (Exception e) { }
     }
 
     boolean ours(Uri u) { return u != null && "https".equals(u.getScheme()) && host.equalsIgnoreCase(u.getHost()); }
@@ -138,11 +182,16 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (full != null) closeFull(); else if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+        if (full != null) closeFull(); else if (web.canGoBack()) web.goBack(); else if (song.kind.equals("file") && song.playing) moveTaskToBack(true); else super.onBackPressed();
     }
-    // Aplikasi ditutup atau layar mati: semua pemutaran berhenti, sesuai aturan pemutar YouTube.
-    @Override protected void onPause() { web.evaluateJavascript("window.lantuninPause&&lantuninPause()", null); web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    // Aplikasi tidak terlihat: YouTube dan mikrofon berhenti, file milik pengguna boleh lanjut.
+    @Override protected void onStop() {
+        hidden = true;
+        web.evaluateJavascript("window.lantuninHide?lantuninHide():window.lantuninPause&&lantuninPause()", null);
+        if (!song.kind.equals("file")) web.onPause();
+        super.onStop();
+    }
+    @Override protected void onStart() { super.onStart(); hidden = false; web.onResume(); }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
-    @Override protected void onDestroy() { root.removeView(web); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (current == this) current = null; stopMusic(); root.removeView(web); web.destroy(); super.onDestroy(); }
 }

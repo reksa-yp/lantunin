@@ -1,8 +1,8 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "notes": [
-    "Tampilan video lebih bersih, tanpa tombol bawaan YouTube",
-    "Tombol layar penuh di HP"
+    "Lirik otomatis dengan AI untuk file lagu, khusus PC (percobaan)",
+    "Editor lirik: betulkan kata, atur waktu, simpan .lrc"
   ],
   "apk": {
     "version": "1.0",
