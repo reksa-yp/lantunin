@@ -17,6 +17,13 @@ Butuh kunci YouTube Data API v3. Panduannya muncul di aplikasi saat pertama kali
 
 Unduh APK dari https://reksa-yp.github.io/lantunin/pasang.html. Kodenya ada di folder `android/`, dibangun dengan `android/build.sh`. Kunci tanda tangan tidak disimpan di repository.
 
+## Merilis versi baru
+
+1. Naikkan `version` dan isi `notes` di `version.json`, lalu samakan `VERSI` di `app.js` dan `NAME` di `sw.js`.
+2. Kalau APK ikut berubah: naikkan versi di `android/AndroidManifest.xml` dan `LantuninApp/...` di `MainActivity.java`, bangun ulang APK, perbarui kode SHA-256 di `pasang.html`, lalu isi bagian `apk` di `version.json`.
+
+Pengguna mendapat popup setelah perubahan itu online.
+
 ## Menjalankan di PC
 
 Unduh repository ini, lalu klik dua kali `JALANKAN.bat` (Windows).

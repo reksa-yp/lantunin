@@ -270,5 +270,48 @@ if (PC) {
   addEventListener('beforeinstallprompt', e => { if (/Android/.test(navigator.userAgent)) return; e.preventDefault(); ask = e; });
   $('install').onclick = () => { if (ask) { ask.prompt(); ask = null; } else location.href = location.hostname === 'localhost' ? 'https://reksa-yp.github.io/lantunin/pasang.html' : 'pasang.html'; };
 }
+// ---------- Pembaruan ----------
+// Saat merilis: samakan VERSI dengan "version" di version.json, dan ganti NAME di sw.js.
+const VERSI = '1.1', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
+const store = { get(k) { try { return localStorage[k]; } catch {} }, set(k, v) { try { localStorage[k] = v; } catch {} } };
+const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
+let update = null, updateLast = 0;
+function popup({ title, sub, notes, help, yes, onYes, later }) {
+  $('upt').textContent = title; $('upv').textContent = sub; $('upk').textContent = help || ''; $('upk').hidden = !help; $('upy').textContent = yes; $('upl').hidden = !later;
+  $('upn').replaceChildren(...(notes || []).map(n => { const li = document.createElement('li'); li.textContent = n; return li; })); $('upn').hidden = !notes?.length;
+  $('upy').onclick = () => { $('up').close(); onYes?.(); }; $('upl').onclick = () => { $('up').close(); later(); };
+  $('up').showModal();
+}
+// Popup menunggu sampai lagu berhenti dan pencarian ditutup. "Nanti saja" menunda 6 jam untuk versi itu.
+function offer(now) {
+  if (!update || $('up').open || (!now && (playing || !$('res').hidden))) return;
+  const [v, t] = (store.get('lantuninNanti') || '').split('|'); if (!now && v === update.id && Date.now() - t < 6 * 3600e3) return;
+  const u = update;
+  popup({ title: u.apk ? 'Aplikasi versi baru tersedia' : 'Update Lantunin tersedia', sub: `Versi ${u.version}. Yang terpasang versi ${u.apk ? APK : VERSI}.`, notes: u.notes,
+    help: u.apk ? 'File akan diunduh lewat browser. Setelah selesai, buka filenya lalu ketuk Update.' : '', yes: u.apk ? 'Unduh update' : 'Perbarui sekarang',
+    later: () => store.set('lantuninNanti', u.id + '|' + Date.now()),
+    onYes: async () => {
+      store.set('lantuninNanti', u.id + '|' + Date.now());
+      if (u.apk) { location.href = new URL(u.url, location.href).href; return; }
+      note('Memperbarui…'); try { await (await navigator.serviceWorker.getRegistration())?.update(); } catch {} location.reload();
+    } });
+}
+async function checkUpdate(manual) {
+  if (manual) { $('cek').disabled = true; $('cek').textContent = 'Memeriksa…'; }
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; const j = await r.json(); updateLast = Date.now(); update = null;
+    if (APK && j.apk && newer(j.apk.version, APK)) update = { apk: true, id: 'apk' + j.apk.version, version: j.apk.version, notes: j.apk.notes, url: j.apk.url };
+    else if (newer(j.version, VERSI)) update = { id: 'web' + j.version, version: j.version, notes: j.notes };
+    if (update) offer(manual); else if (manual) popup({ title: 'Sudah versi terbaru', sub: `Lantunin versi ${VERSI}${APK ? `, aplikasi Android versi ${APK}` : ''}.`, yes: 'Oke' });
+    const seen = store.get('lantuninVersi');
+    if (!update && j.version === VERSI && seen !== VERSI) { if (seen || store.get('karaokeYT')) { if (!manual && !playing && !$('up').open) { popup({ title: 'Yang baru di Lantunin', sub: `Versi ${VERSI} sudah terpasang.`, notes: j.notes, yes: 'Mulai nyanyi' }); store.set('lantuninVersi', VERSI); } } else store.set('lantuninVersi', VERSI); }
+  } catch { if (manual) popup({ title: 'Belum bisa memeriksa update', sub: 'Periksa koneksi internet, lalu coba lagi.', yes: 'Oke' }); }
+  if (manual) { $('cek').disabled = false; $('cek').textContent = 'Periksa update'; }
+}
+$('ver').hidden = !PC; $('vern').textContent = `Versi ${VERSI}`; $('cek').onclick = () => checkUpdate(true);
+if (PC) {
+  setTimeout(() => checkUpdate(), 2500); setInterval(() => checkUpdate(), 30 * 60e3); setInterval(() => offer(), 15e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - updateLast > 5 * 60e3) checkUpdate(); });
+}
 vocal(); setKey(0); queue.length ? select(queue[0], false) : empty(); frame();
 }
