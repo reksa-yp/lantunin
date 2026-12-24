@@ -1,8 +1,8 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "notes": [
-    "Tombol Support Developer lewat Saweria",
-    "Popup update dan tombol Periksa update"
+    "Kode QR Saweria di versi web",
+    "Tombol Support Developer"
   ],
   "apk": {
     "version": "1.0",

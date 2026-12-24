@@ -272,11 +272,12 @@ if (PC) {
 }
 // ---------- Pembaruan ----------
 // Saat merilis: samakan VERSI dengan "version" di version.json, dan ganti NAME di sw.js.
-const VERSI = '1.2', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
+const VERSI = '1.3', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
 const store = { get(k) { try { return localStorage[k]; } catch {} }, set(k, v) { try { localStorage[k] = v; } catch {} } };
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 let update = null, updateLast = 0;
-function popup({ title, sub, notes, help, yes, onYes, later, no = 'Nanti saja' }) {
+function popup({ title, sub, notes, help, yes, onYes, later, no = 'Nanti saja', qr }) {
+  $('upq').hidden = !qr;
   $('upl').textContent = no;
   $('upt').textContent = title; $('upv').textContent = sub; $('upk').textContent = help || ''; $('upk').hidden = !help; $('upy').textContent = yes; $('upl').hidden = !later;
   $('upn').replaceChildren(...(notes || []).map(n => { const li = document.createElement('li'); li.textContent = n; return li; })); $('upn').hidden = !notes?.length;
@@ -315,7 +316,7 @@ const SAWERIA = 'https://saweria.co/reksayp'; let greeted = false;
 function support() {
   if ($('up').open) return;
   popup({ title: 'Support Developer', sub: 'Terima kasih sudah memakai Lantunin! Aplikasi ini gratis. Kalau Anda suka, Anda bisa membantu developer lewat Saweria, berapa pun nominalnya.', help: 'Dukungan ini sukarela dan tidak membuka atau mengunci fitur apa pun.',
-    yes: 'Bantu lewat Saweria', no: 'Lain kali', later() {}, onYes() { if (APK) { location.href = SAWERIA; return; } const a = document.createElement('a'); a.href = SAWERIA; a.target = '_blank'; a.rel = 'noopener'; a.click(); } });
+    yes: 'Bantu lewat Saweria', no: 'Lain kali', qr: !APK, later() {}, onYes() { if (APK) { location.href = SAWERIA; return; } const a = document.createElement('a'); a.href = SAWERIA; a.target = '_blank'; a.rel = 'noopener'; a.click(); } });
 }
 function greet() {
   if (greeted) return; greeted = true; const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
