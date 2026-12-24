@@ -75,12 +75,13 @@ main{grid-area:main;display:flex;flex-direction:column;gap:10px}
 #sound label,.lab{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 .keys{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;margin-top:6px}.keys button{padding:0;font-size:22px}
 .bars{display:flex;gap:3px;align-items:center;height:44px}.bars i{flex:1;height:14px;border-radius:3px;background:#45434e}.bars i.z{height:26px}.bars i.on{background:var(--hot);height:40px}
-#sound output{color:var(--hot)}#sound button{width:100%}#voct{margin-top:6px}#micbox{display:grid;gap:4px}
+#sound output{color:var(--hot)}#sound button{width:100%}#voct{margin-top:6px}#ytalt{display:grid;gap:8px}#micbox{display:grid;gap:4px}
 @media(min-width:600px) and (max-width:1050px){#sound{grid-template-columns:1fr 1fr}#sound h2{grid-column:1/-1}}
 </style>
 <section class="panel" id="sound"><h2>Atur suara</h2>
-<div><div class="lab"><span>Nada dasar</span><output id="keyv">Asli</output></div><div class="keys"><button id="kd" aria-label="Turunkan nada">−</button><div class="bars" id="bars" aria-hidden="true"></div><button id="ku" aria-label="Naikkan nada">+</button></div></div>
-<div><label for="voc"><span>Vokal penyanyi</span><output id="vocv"></output></label><input type="range" id="voc" min="0" max="100" value="0"><button id="voct">Vokal asli</button></div>
+<div id="ytalt" hidden><div class="lab"><span>Cari versi lain lagu ini</span></div><button data-v="karaoke tanpa vokal">Tanpa vokal</button><button data-v="karaoke nada pria">Nada pria</button><button data-v="karaoke nada wanita">Nada wanita</button><button data-v="karaoke lower key">Nada lebih rendah</button><p class="tip">Nada dan vokal video YouTube tidak bisa diubah langsung. Untuk itu, pakai file lagu dari PC.</p></div>
+<div id="keybox"><div class="lab"><span>Nada dasar</span><output id="keyv">Asli</output></div><div class="keys"><button id="kd" aria-label="Turunkan nada">−</button><div class="bars" id="bars" aria-hidden="true"></div><button id="ku" aria-label="Naikkan nada">+</button></div></div>
+<div id="vocbox"><label for="voc"><span>Vokal penyanyi</span><output id="vocv"></output></label><input type="range" id="voc" min="0" max="100" value="0"><button id="voct">Vokal asli</button></div>
 <div><label for="tmp"><span>Tempo</span><output id="tmpv">100%</output></label><input type="range" id="tmp" min="70" max="130" step="5" value="100"></div>
 <div id="micbox" hidden><label for="micg"><span>Mikrofon</span><output id="micv">Mati</output></label><input type="range" id="micg" min="0" max="150" value="80"><label for="echo"><span>Gema</span></label><input type="range" id="echo" min="0" max="70" value="30"><button id="mic">Nyalakan mik</button></div></section>
 <style>

@@ -47,10 +47,10 @@ function separate(L, R, sr, id, progress) {
 
 // ---------- Memuat lagu ----------
 async function select(s, autoplay) {
-  const no = ++loadNo; stopYT(); playing = false; send({ playing: false }); cur = s; t = 0; wall = performance.now(); setKey(0); $('tmp').value = 100; tempo();
+  const no = ++loadNo; stopYT(); playing = false; send({ playing: false }); cur = s; t = 0; wall = performance.now(); setKey(0); const T = $('tmp'), yv = s.type === 'yt'; T.min = yv ? 50 : 70; T.max = yv ? 150 : 130; T.step = yv ? 25 : 5; T.value = 100; tempo();
   $('vid').hidden = true; $('vid').pause(); $('ytbox').hidden = true; $('stage').classList.toggle('media', s.type === 'yt' || !!s.video); $('info').hidden = s.type === 'yt' || !!s.video;
   $('title').textContent = s.title; $('sub').textContent = s.artist || ''; lineNo = -2; locks(); draw(); list();
-  if (s.type === 'yt') { note('Lagu YouTube diputar oleh pemutar resmi YouTube. Nada dan vokal hanya bisa diubah untuk file dari PC.'); return playYT(s, no, autoplay); }
+  if (s.type === 'yt') { note('Diputar lewat pemutar resmi YouTube. Mau nada lain atau tanpa vokal? Pilih versinya di panel Atur suara.'); return playYT(s, no, autoplay); }
   if (!autoplay && !s.L) { if (s.demo) note('Tekan Putar untuk mulai. Vokal lagu contoh ini dihapus otomatis.'); return; }
   try {
     await audio(); ctx.resume();
@@ -107,6 +107,7 @@ async function playYT(s, no, autoplay) {
   yt = new YT.Player(d, { width: '100%', height: '100%', videoId: s.vid, playerVars: { autoplay: autoplay ? 1 : 0, rel: 0, playsinline: 1, origin: location.origin }, events: {
     onReady: e => { if (no !== loadNo) return; e.target.setVolume(+$('vol').value); },
     onStateChange: e => { if (no !== loadNo) return; playing = e.data === 1; s.dur = yt.getDuration() || 0; if (e.data === 0) advance(); draw(); },
+    onPlaybackRateChange: e => { if (no !== loadNo) return; $('tmp').value = e.data * 100; $('tmpv').textContent = Math.round(e.data * 100) + '%'; },
     onError: () => { if (no === loadNo) note('Video ini tidak bisa diputar di luar YouTube. Coba versi karaoke dari kanal lain.'); } } });
 }
 $('find').hidden = !PC; $('ytmsg').hidden = PC;
@@ -154,6 +155,8 @@ async function search(q) {
     return li;
   }));
 }
+const songName = t => t.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\b(official|music|lyrics?|video|audio|mv|hd|4k|karaoke|version|versi|tanpa vokal|nada (pria|wanita|cowok|cewek)|lower key|original key|lirik)\b/gi, ' ').replace(/[|•]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s–-]+|[\s–-]+$/g, '');
+document.querySelectorAll('#ytalt button').forEach(b => b.onclick = () => { if (!cur) return; const q = `${songName(cur.title) || cur.title} ${b.dataset.v}`; $('term').value = q; search(q); });
 $('rx').onclick = () => { findNo++; panel(false); }; $('rk').onclick = () => setup();
 $('keyf').onsubmit = e => { e.preventDefault(); const k = $('apikey').value.trim(); $('apikey').value = ''; try { k ? localStorage.lantuninKey = k : delete localStorage.lantuninKey; } catch { return note('Browser ini tidak mengizinkan penyimpanan kunci.'); } if (!k) return setup('Kunci dihapus.'); if (lastQ) search(lastQ); else { panel(false); note('Kunci tersimpan. Sekarang ketik judul lagu lalu klik Cari.'); } };
 $('out').onclick = () => { window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(lastQ), '_blank'); note('Salin link videonya, lalu tempel di kotak pencarian.'); };
@@ -182,10 +185,10 @@ $('micg').oninput = $('echo').oninput = micSet;
 // ---------- Kontrol ----------
 $('bars').innerHTML = Array.from({ length: 13 }, (_, i) => `<i class="${i === 6 ? 'z' : ''}"></i>`).join('');
 function setKey(k) { key = Math.max(-6, Math.min(6, k)); $('keyv').textContent = key > 0 ? '+' + key : key < 0 ? '−' + -key : 'Asli'; [...$('bars').children].forEach((b, i) => b.classList.toggle('on', i === key + 6)); send({ key }); locks(); }
-function tempo() { $('tmpv').textContent = $('tmp').value + '%'; const r = $('tmp').value / 100; send({ tempo: r }); $('vid').playbackRate = r; }
+function tempo() { $('tmpv').textContent = $('tmp').value + '%'; const r = $('tmp').value / 100; send({ tempo: r }); $('vid').playbackRate = r; if (cur?.type === 'yt') yt?.setPlaybackRate?.(r); }
 function vocal() { const v = +$('voc').value; if (v) lastVocal = v; $('vocv').textContent = cur?.type === 'yt' ? 'File PC saja' : cur?.mono ? 'Rekaman mono' : v ? v + '%' : 'Dihapus'; $('voct').textContent = v ? 'Hapus vokal' : 'Vokal asli'; send({ vocal: v / 100 }); }
 function locks() {
-  const y = cur?.type === 'yt', nv = y || cur?.mono; $('kd').disabled = y || key <= -6; $('ku').disabled = y || key >= 6; $('tmp').disabled = y; $('voc').disabled = $('voct').disabled = !!nv;
+  const y = cur?.type === 'yt', nv = y || cur?.mono; $('kd').disabled = y || key <= -6; $('ku').disabled = y || key >= 6; $('keybox').hidden = $('vocbox').hidden = y; $('ytalt').hidden = !y; $('voc').disabled = $('voct').disabled = !!nv;
   if (y) $('vocv').textContent = 'File PC saja'; else vocal();
 }
 $('restart').innerHTML = icon('prev'); $('next').innerHTML = icon('next'); $('full').innerHTML = icon('full'); $('voli').innerHTML = icon('vol');
