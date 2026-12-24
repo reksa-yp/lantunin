@@ -16,3 +16,5 @@ Butuh kunci YouTube Data API v3. Panduannya muncul di aplikasi saat pertama kali
 ## Menjalankan di PC
 
 Unduh repository ini, lalu klik dua kali `JALANKAN.bat` (Windows).
+
+Situs dibangun otomatis oleh GitHub Pages dari branch `main`.
