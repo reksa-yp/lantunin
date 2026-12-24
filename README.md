@@ -13,6 +13,10 @@ File lagu diproses di komputer pengguna dan tidak diunggah ke mana pun.
 
 Butuh kunci YouTube Data API v3. Panduannya muncul di aplikasi saat pertama kali mencari, dan kuncinya hanya disimpan di browser. Tanpa kunci, tempel link video di kotak pencarian.
 
+## Aplikasi Android
+
+Unduh APK dari https://reksa-yp.github.io/lantunin/pasang.html. Kodenya ada di folder `android/`, dibangun dengan `android/build.sh`. Kunci tanda tangan tidak disimpan di repository.
+
 ## Menjalankan di PC
 
 Unduh repository ini, lalu klik dua kali `JALANKAN.bat` (Windows).

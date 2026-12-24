@@ -216,6 +216,9 @@ $('files').onchange = async e => {
   list(); if (first && !playing) select(first, true);
 };
 
+// Dipanggil aplikasi Android saat ditutup atau layar mati.
+window.lantuninPause = () => { if (playing) setPlay(false); };
+
 // ---------- Antrean ----------
 function list() {
   $('q').replaceChildren(...queue.map((s, i) => {
@@ -251,7 +254,10 @@ if (PC) try { JSON.parse(localStorage.karaokeYT || '[]').forEach(s => /^[\w-]{11
 if (PC) {
   const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.append(m);
   navigator.serviceWorker?.register('sw.js').catch(() => {});
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); $('install').hidden = false; $('install').onclick = () => { $('install').hidden = true; e.prompt(); }; });
+  const inApp = /LantuninApp/.test(navigator.userAgent) || matchMedia('(display-mode: standalone)').matches; let ask = null;
+  $('install').hidden = inApp;
+  addEventListener('beforeinstallprompt', e => { if (/Android/.test(navigator.userAgent)) return; e.preventDefault(); ask = e; });
+  $('install').onclick = () => { if (ask) { ask.prompt(); ask = null; } else location.href = location.hostname === 'localhost' ? 'https://reksa-yp.github.io/lantunin/pasang.html' : 'pasang.html'; };
 }
 vocal(); setKey(0); select(queue[0], false); frame();
 }
