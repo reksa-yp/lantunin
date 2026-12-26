@@ -6,8 +6,12 @@
     "YouTube: geser atau ketuk 2x di bar pemutar"
   ],
   "apk": {
-    "version": "1.0",
+    "version": "1.2",
     "url": "unduh/Lantunin.apk",
-    "notes": []
+    "notes": [
+      "Layar penuh otomatis landscape",
+      "File lagu tetap diputar saat aplikasi ditutup atau layar mati",
+      "Tombol putar, jeda, dan lagu berikutnya di notifikasi"
+    ]
   }
 }
