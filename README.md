@@ -20,7 +20,7 @@ Unduh APK dari https://reksa-yp.github.io/lantunin/pasang.html. Kodenya ada di f
 ## Merilis versi baru
 
 1. Naikkan `version` dan isi `notes` di `version.json`, lalu samakan `VERSI` di `app.js` dan `NAME` di `sw.js`.
-2. Kalau APK ikut berubah: naikkan versi di `android/AndroidManifest.xml` dan `LantuninApp/...` di `MainActivity.java`, bangun ulang APK, perbarui kode SHA-256 di `pasang.html`, lalu isi bagian `apk` di `version.json`.
+2. Kalau APK ikut berubah: naikkan versi di `android/AndroidManifest.xml` dan `LantuninApp/...` di `MainActivity.java`, bangun ulang APK, perbarui kode SHA-256 di `pasang.html`, lalu isi bagian `apk` di `version.json`. Beri nama file sesuai versinya (`unduh/Lantunin-1.2.apk`), supaya pengguna tidak mendapat file lama dari cache.
 
 Pengguna mendapat popup setelah perubahan itu online.
 
