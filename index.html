@@ -44,7 +44,7 @@ main{grid-area:main;display:flex;flex-direction:column;gap:10px}
 #vid,#ytbox,#ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}#vid{object-fit:contain}
 #note{background:var(--panel);border-radius:16px;padding:12px 18px;font-size:15px}
 </style>
-<main><section id="stage" aria-label="Panggung"><div id="info"><h1 id="title"></h1><p id="sub"></p></div><div id="lyr"></div>
+<main><section id="stage" aria-label="Panggung"><div id="info"><h1 id="title"></h1><p id="sub"></p></div><div id="lyr"></div><div id="gest" hidden aria-hidden="true"></div>
 <svg class="wave" viewBox="0 0 2400 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#e3244f" d="M0 50Q150-10 300 50T600 50T900 50T1200 50T1500 50T1800 50T2100 50T2400 50V100H0Z"/></svg><svg class="wave" viewBox="0 0 2400 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffcf33" d="M0 60Q100 0 200 60T400 60T600 60T800 60T1000 60T1200 60T1400 60T1600 60T1800 60T2000 60T2200 60T2400 60V100H0Z"/></svg>
 <video id="vid" muted playsinline hidden></video><div id="ytbox" hidden></div></section>
 <style>
@@ -87,7 +87,7 @@ main{grid-area:main;display:flex;flex-direction:column;gap:10px}
 @media(min-width:600px) and (max-width:1050px){#sound{grid-template-columns:1fr 1fr}#sound h2{grid-column:1/-1}}
 </style>
 <section class="panel" id="sound"><h2>Atur suara</h2>
-<div id="ytalt" hidden><div class="lab"><span>Cari versi lain lagu ini</span></div><button data-v="karaoke tanpa vokal">Tanpa vokal</button><button data-v="karaoke nada pria">Nada pria</button><button data-v="karaoke nada wanita">Nada wanita</button><button data-v="karaoke lower key">Nada lebih rendah</button><p class="tip">Nada dan vokal video YouTube tidak bisa diubah langsung. Untuk itu, pakai file lagu sendiri.</p></div>
+<div id="ytalt" hidden><div class="lab"><span>Cari versi lain lagu ini</span></div><button id="ytc" aria-pressed="false">Tombol YouTube di video</button><button data-v="karaoke tanpa vokal">Tanpa vokal</button><button data-v="karaoke nada pria">Nada pria</button><button data-v="karaoke nada wanita">Nada wanita</button><button data-v="karaoke lower key">Nada lebih rendah</button><p class="tip">Nada dan vokal video YouTube tidak bisa diubah langsung. Untuk itu, pakai file lagu sendiri.</p></div>
 <div id="keybox"><div class="lab"><span>Nada dasar</span><output id="keyv">Asli</output></div><div class="keys"><button id="kd" aria-label="Turunkan nada">−</button><div class="bars" id="bars" aria-hidden="true"></div><button id="ku" aria-label="Naikkan nada">+</button></div></div>
 <div id="vocbox"><label for="voc"><span>Vokal penyanyi</span><output id="vocv"></output></label><input type="range" id="voc" min="0" max="100" value="0"><button id="voct">Vokal asli</button></div>
 <div><label for="tmp"><span>Tempo</span><output id="tmpv">100%</output></label><input type="range" id="tmp" min="70" max="130" step="5" value="100"></div>
@@ -103,10 +103,17 @@ main{grid-area:main;display:flex;flex-direction:column;gap:10px}
 @media(max-width:700px){#bar{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}.mid{display:contents}.line{grid-column:1/-1;grid-row:2}.ctl{gap:0}.vol{display:none}}
 </style>
 <footer id="bar"><div class="song"><span id="cover"></span><div><b id="bt"></b><span id="bs"></span></div></div>
-<div class="mid"><div class="ctl"><button class="ic" id="restart" aria-label="Ulang dari awal"></button><button id="play" class="hot"></button><button class="ic" id="next" aria-label="Lagu berikutnya"></button></div>
+<div class="mid"><div class="ctl"><button class="ic" id="restart" aria-label="Ulang dari awal"></button><button class="ic j" id="b10" aria-label="Mundur 10 detik">−10</button><button id="play" class="hot"></button><button class="ic j" id="f10" aria-label="Maju 10 detik">+10</button><button class="ic" id="next" aria-label="Lagu berikutnya"></button></div>
 <div class="line"><span id="now">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posisi lagu"><span id="dur">0:00</span></div></div>
 <div class="vol"><span id="voli"></span><input type="range" id="vol" min="0" max="100" value="85" aria-label="Volume musik"><output id="volv">85%</output><button class="fsb" id="fss" aria-pressed="false">Atur suara</button><button class="fsb" id="fsq" aria-pressed="false">Antrean</button><button class="ic" id="full" aria-label="Layar penuh"></button></div></footer>
 </div>
+<style>
+/* Gestur: di panggung untuk file sendiri, di bar kontrol untuk semua lagu. Tidak pernah di atas pemutar YouTube. */
+#stage,#bar{touch-action:pan-y;user-select:none;-webkit-user-select:none}#stage:not(.yts){cursor:pointer}
+#gest{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;z-index:3;pointer-events:none;background:#000b;color:#fff;border-radius:30px;padding:14px 26px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.ctl .j{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}#ytc{grid-column:1/-1;order:9}#ytc[aria-pressed=true]{background:var(--hot);color:var(--onhot)}
+@media(max-width:700px){#restart{display:none}#bar .ctl .ic{width:36px}}
+</style>
 <style>
 /* Layar penuh: kontrol di bawah atau di samping video, tidak pernah di atasnya */
 .fsb{display:none}
@@ -127,10 +134,11 @@ main{grid-area:main;display:flex;flex-direction:column;gap:10px}
 .app:fullscreen #bar{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:8px;padding:8px}
 .app:fullscreen #cover,.app:fullscreen #bs,.app:fullscreen .vol>#voli,.app:fullscreen .vol>#vol,.app:fullscreen .vol>#volv{display:none}
 .app:fullscreen .song{flex:none}.app:fullscreen #bt{font-size:13px;line-height:1.3;white-space:normal;text-align:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.app:fullscreen .mid{display:grid;gap:4px}.app:fullscreen .ctl{gap:2px}.app:fullscreen .ctl .ic{width:40px}.app:fullscreen #play{width:46px;height:46px;min-height:0}
+.app:fullscreen .mid{display:grid;gap:4px}.app:fullscreen .ctl{display:grid;grid-template-columns:1fr auto 1fr;gap:0 4px;justify-items:center}.app:fullscreen #bar .ctl .ic{width:42px;min-height:36px}.app:fullscreen #restart{display:inline-flex;order:4}.app:fullscreen #next{order:5;grid-column:3}.app:fullscreen #bar{overflow:auto}.app:fullscreen #play{width:46px;height:46px;min-height:0}
 .app:fullscreen .line{display:grid;grid-template-columns:1fr 1fr;gap:0;font-size:13px}.app:fullscreen #seek{grid-column:1/-1;grid-row:1;height:28px}.app:fullscreen #dur{text-align:right}
 .app:fullscreen .vol{display:grid;gap:6px;justify-content:stretch;justify-items:stretch}.app:fullscreen #bar #bs{display:none}.app:fullscreen .fsb{min-height:38px}.app:fullscreen #full{width:100%;height:38px;min-height:0;background:var(--well)}
 .app:fullscreen .panel{padding:12px}}
+@media(orientation:landscape) and (max-height:350px){.app:fullscreen .song{display:none}.app:fullscreen #bar{gap:4px}.app:fullscreen .vol{gap:4px}.app:fullscreen .fsb,.app:fullscreen #full{min-height:34px;height:34px}}
 #ver{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--soft);margin-top:auto}#ver button{min-height:40px;padding:0 14px;font-size:14px;color:var(--ink)}
 #up{border:0;border-radius:20px;background:#1d1d21;color:var(--ink);padding:24px;width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}#up::backdrop{background:#000b}
 #up img{width:56px;border-radius:14px;display:block;margin-bottom:14px}#up h2{font-size:21px}#up p{color:var(--soft);margin-top:4px;font-size:15px}#up ul{margin:14px 0 0;padding-left:20px;display:grid;gap:4px;font-size:15px}#upq{margin:16px 0 0;display:flex;align-items:center;gap:16px;font-size:15px;color:var(--soft)}#upq[hidden]{display:none}#upq b{color:var(--ink)}#upq svg{width:150px;height:150px;border-radius:10px}@media(max-width:700px){#upq{display:none}}#up div{display:grid;gap:8px;margin-top:20px}#up button{width:100%;min-height:46px}

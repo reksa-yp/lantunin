@@ -102,12 +102,13 @@ function loadYT() {
   });
 }
 function stopYT() { try { yt?.destroy(); } catch {} yt = null; $('ytbox').innerHTML = ''; }
-async function playYT(s, no, autoplay) {
+const ytButtons = () => { try { return localStorage.lantuninYtc === '1'; } catch { return false; } };
+async function playYT(s, no, autoplay, at = 0) {
   $('ytbox').hidden = false;
   try { await loadYT(); } catch { return note('YouTube tidak bisa dihubungi. Periksa koneksi internet.'); }
   if (no !== loadNo) return;
   const d = document.createElement('div'); $('ytbox').append(d);
-  yt = new YT.Player(d, { width: '100%', height: '100%', videoId: s.vid, playerVars: { autoplay: autoplay ? 1 : 0, rel: 0, playsinline: 1, controls: 0, fs: 0, iv_load_policy: 3, origin: location.origin }, events: {
+  yt = new YT.Player(d, { width: '100%', height: '100%', videoId: s.vid, playerVars: { autoplay: autoplay ? 1 : 0, rel: 0, playsinline: 1, controls: ytButtons() ? 1 : 0, fs: 0, ...(at ? { start: Math.floor(at) } : {}), iv_load_policy: 3, origin: location.origin }, events: {
     onReady: e => { if (no !== loadNo) return; e.target.setVolume(+$('vol').value); },
     onStateChange: e => { if (no !== loadNo) return; playing = e.data === 1; document.body.classList.toggle('ytidle', [0, 2, 5].includes(e.data)); s.dur = yt.getDuration() || 0; if (e.data === 0) advance(); draw(); },
     onPlaybackRateChange: e => { if (no !== loadNo) return; $('tmp').value = e.data * 100; $('tmpv').textContent = Math.round(e.data * 100) + '%'; },
@@ -161,7 +162,9 @@ async function search(q) {
   }));
 }
 const songName = t => t.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\b(official|music|lyrics?|video|audio|mv|hd|4k|karaoke|version|versi|tanpa vokal|nada (pria|wanita|cowok|cewek)|lower key|original key|lirik)\b/gi, ' ').replace(/[|•]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s–-]+|[\s–-]+$/g, '');
-document.querySelectorAll('#ytalt button').forEach(b => b.onclick = () => { if (!cur) return; const q = `${songName(cur.title) || cur.title} ${b.dataset.v}`; $('term').value = q; search(q); });
+$('ytc').setAttribute('aria-pressed', ytButtons());
+$('ytc').onclick = () => { try { localStorage.lantuninYtc = ytButtons() ? '0' : '1'; } catch {} $('ytc').setAttribute('aria-pressed', ytButtons()); if (cur?.type === 'yt') { const at = t, on = playing; stopYT(); playYT(cur, loadNo, on, at); } };
+document.querySelectorAll('#ytalt button[data-v]').forEach(b => b.onclick = () => { if (!cur) return; const q = `${songName(cur.title) || cur.title} ${b.dataset.v}`; $('term').value = q; search(q); });
 $('rx').onclick = () => { findNo++; panel(false); }; $('rk').onclick = () => setup();
 $('keyf').onsubmit = e => { e.preventDefault(); const k = $('apikey').value.trim(); $('apikey').value = ''; try { k ? localStorage.lantuninKey = k : delete localStorage.lantuninKey; } catch { return note('Browser ini tidak mengizinkan penyimpanan kunci.'); } if (!k) return setup('Kunci dihapus.'); if (lastQ) search(lastQ); else { panel(false); note('Kunci tersimpan. Sekarang ketik judul lagu lalu klik Cari.'); } };
 $('out').onclick = () => { window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(lastQ), '_blank'); note('Salin link videonya, lalu tempel di kotak pencarian.'); };
@@ -209,6 +212,32 @@ $('full').onclick = () => {
   // Di HP langsung landscape. Aplikasi Android mengatur putarannya sendiri.
   app.requestFullscreen?.().then(() => { if (matchMedia('(pointer:coarse)').matches) screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(() => note('Layar penuh tidak diizinkan di sini.'));
 };
+// ---------- Gestur ----------
+const seekBy = d => { if (cur) seekTo(Math.min(Math.max(0, (cur.dur || 1e9) - 1), t + d)); };
+let gestT = 0;
+const bubble = s => { if (cur?.type === 'yt') return; clearTimeout(gestT); $('gest').textContent = s; $('gest').hidden = false; gestT = setTimeout(() => { $('gest').hidden = true; }, 700); };
+/** Geser mendatar = pindah posisi, ketuk 2x kiri/kanan = 10 detik. Ketukan berikutnya menambah 10 detik lagi. */
+function gestures(el, allow, tap) {
+  let g = null, last = 0, lastX = 0, chain = false, timer = 0;
+  const skip = d => { seekBy(d); bubble(`${d > 0 ? '+' : '−'}10 detik`); };
+  el.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button || !cur || !allow() || e.target.closest('button,input,a,label')) return; g = { x: e.clientX, y: e.clientY, t0: t, on: false }; });
+  el.addEventListener('pointermove', e => {
+    if (!g || !e.isPrimary) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.on) { if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { g = null; return; } if (Math.abs(dx) < 14) return; g.on = true; dragging = true; try { el.setPointerCapture(e.pointerId); } catch {} }
+    g.to = Math.min(cur?.dur || 0, Math.max(0, g.t0 + dx * 0.25)); $('now').textContent = mmss(g.to); $('seek').value = cur?.dur ? g.to / cur.dur * 1000 : 0; bubble(`${mmss(g.to)}  (${g.to >= g.t0 ? '+' : '−'}${Math.round(Math.abs(g.to - g.t0))} dtk)`);
+  });
+  const end = ok => e => {
+    if (!g || !e.isPrimary) return; const s = g; g = null;
+    if (s.on) { dragging = false; if (ok && cur) seekTo(s.to); return; }
+    if (!ok) return; const now = performance.now(), r = el.getBoundingClientRect(), p = (e.clientX - r.left) / r.width, d = p < 0.4 ? -10 : p > 0.6 ? 10 : 0, near = now - last < 320 && Math.abs(e.clientX - lastX) < 90;
+    clearTimeout(timer); chain = near ? true : chain && now - last < 700; last = now; lastX = e.clientX;
+    if (chain && d) skip(d); else if (tap) timer = setTimeout(tap, d ? 330 : 0);
+  };
+  el.addEventListener('pointerup', end(true)); el.addEventListener('pointercancel', end(false));
+}
+gestures($('stage'), () => cur.type !== 'yt', () => { const on = !playing; setPlay(on); bubble(on ? 'Putar' : 'Jeda'); });
+gestures($('bar'), () => true);
+$('b10').onclick = () => seekBy(-10); $('f10').onclick = () => seekBy(10);
 const side = k => { const now = k && !document.body.classList.contains('fs-' + k) ? k : ''; for (const [n, b] of [['sound', 'fss'], ['queue', 'fsq']]) { document.body.classList.toggle('fs-' + n, n === now); $(b).setAttribute('aria-pressed', n === now); } };
 $('fss').onclick = () => side('sound'); $('fsq').onclick = () => side('queue');
 document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; if (!on) side(''); $('full').innerHTML = icon(on ? 'exit' : 'full'); $('full').setAttribute('aria-label', on ? 'Keluar dari layar penuh' : 'Layar penuh'); });
@@ -216,7 +245,7 @@ $('seek').oninput = () => { dragging = true; $('now').textContent = mmss($('seek
 $('seek').onchange = () => { dragging = false; seekTo($('seek').value / 1000 * (cur?.dur || 0)); };
 addEventListener('keydown', e => {
   if (e.target.matches('input,button') && !(e.target.type === 'range' && e.code === 'Space')) return;
-  if (e.code === 'Space') { e.preventDefault(); setPlay(!playing); } else if (cur?.type !== 'yt' && e.code === 'ArrowUp') { e.preventDefault(); setKey(key + 1); } else if (cur?.type !== 'yt' && e.code === 'ArrowDown') { e.preventDefault(); setKey(key - 1); }
+  if (e.code === 'Space') { e.preventDefault(); setPlay(!playing); } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); seekBy(e.code === 'ArrowLeft' ? -10 : 10); } else if (cur?.type !== 'yt' && e.code === 'ArrowUp') { e.preventDefault(); setKey(key + 1); } else if (cur?.type !== 'yt' && e.code === 'ArrowDown') { e.preventDefault(); setKey(key - 1); }
 });
 
 // ---------- File dan lirik ----------
@@ -286,7 +315,7 @@ function list() {
 
 // ---------- Layar ----------
 let lineNo = -2;
-function draw() { $('play').innerHTML = icon(playing ? 'pause' : 'play'); document.body.classList.toggle('playing', playing); $('cover').replaceChildren(...(cur ? [cover(cur)] : [])); $('bt').textContent = cur?.title || 'Belum ada lagu'; $('bs').textContent = cur?.artist || ''; $('play').setAttribute('aria-label', playing ? 'Jeda' : 'Putar'); $('dur').textContent = mmss(cur?.dur || 0); $('play').disabled = $('restart').disabled = !cur; $('next').disabled = !cur || queue.indexOf(cur) >= queue.length - 1; native(); }
+function draw() { $('play').innerHTML = icon(playing ? 'pause' : 'play'); document.body.classList.toggle('playing', playing); $('cover').replaceChildren(...(cur ? [cover(cur)] : [])); $('bt').textContent = cur?.title || 'Belum ada lagu'; $('bs').textContent = cur?.artist || ''; $('play').setAttribute('aria-label', playing ? 'Jeda' : 'Putar'); $('dur').textContent = mmss(cur?.dur || 0); $('play').disabled = $('restart').disabled = $('b10').disabled = $('f10').disabled = !cur; $('stage').classList.toggle('yts', !cur || cur.type === 'yt'); $('next').disabled = !cur || queue.indexOf(cur) >= queue.length - 1; native(); }
 function lyrics(now) {
   const box = $('lyr'), Ls = cur?.lines; if (!cur || cur.type === 'yt' || cur.video) { if (lineNo !== -3) { box.innerHTML = ''; lineNo = -3; } return; }
   if (!Ls?.length) { if (lineNo !== -4) { box.innerHTML = '<small>Lirik belum ada untuk lagu ini. Tambahkan file .lrc dengan nama yang sama' + (window.Lirik?.pc ? ', atau coba Buat lirik otomatis di panel Atur suara.' : '.') + '</small>'; lineNo = -4; } return; }
@@ -312,7 +341,7 @@ if (PC) {
 }
 // ---------- Pembaruan ----------
 // Saat merilis: samakan VERSI dengan "version" di version.json, dan ganti NAME di sw.js.
-const VERSI = '1.7', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
+const VERSI = '1.8', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
 const store = { get(k) { try { return localStorage[k]; } catch {} }, set(k, v) { try { localStorage[k] = v; } catch {} } };
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 let update = null, updateLast = 0; const returning = !!store.get('lantuninVersi') || JSON.parse(store.get('karaokeYT') || '[]').length > 0;

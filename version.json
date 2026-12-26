@@ -1,8 +1,9 @@
 {
-  "version": "1.7",
+  "version": "1.8",
   "notes": [
-    "Layar penuh sekarang punya tombol putar, geser, antrean, dan atur suara",
-    "Layar penuh di HP otomatis landscape"
+    "Tombol mundur dan maju 10 detik",
+    "File lagu: ketuk panggung untuk putar atau jeda, ketuk 2x untuk lompat, geser untuk pindah menit",
+    "YouTube: geser atau ketuk 2x di bar pemutar"
   ],
   "apk": {
     "version": "1.0",
