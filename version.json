@@ -1,8 +1,8 @@
 {
-  "version": "1.6",
+  "version": "1.7",
   "notes": [
-    "Lirik otomatis dengan AI untuk file lagu, khusus PC (percobaan)",
-    "Editor lirik: betulkan kata, atur waktu, simpan .lrc"
+    "Layar penuh sekarang punya tombol putar, geser, antrean, dan atur suara",
+    "Layar penuh di HP otomatis landscape"
   ],
   "apk": {
     "version": "1.0",

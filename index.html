@@ -105,9 +105,32 @@ main{grid-area:main;display:flex;flex-direction:column;gap:10px}
 <footer id="bar"><div class="song"><span id="cover"></span><div><b id="bt"></b><span id="bs"></span></div></div>
 <div class="mid"><div class="ctl"><button class="ic" id="restart" aria-label="Ulang dari awal"></button><button id="play" class="hot"></button><button class="ic" id="next" aria-label="Lagu berikutnya"></button></div>
 <div class="line"><span id="now">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posisi lagu"><span id="dur">0:00</span></div></div>
-<div class="vol"><span id="voli"></span><input type="range" id="vol" min="0" max="100" value="85" aria-label="Volume musik"><output id="volv">85%</output><button class="ic" id="full" aria-label="Layar penuh"></button></div></footer>
+<div class="vol"><span id="voli"></span><input type="range" id="vol" min="0" max="100" value="85" aria-label="Volume musik"><output id="volv">85%</output><button class="fsb" id="fss" aria-pressed="false">Atur suara</button><button class="fsb" id="fsq" aria-pressed="false">Antrean</button><button class="ic" id="full" aria-label="Layar penuh"></button></div></footer>
 </div>
 <style>
+/* Layar penuh: kontrol di bawah atau di samping video, tidak pernah di atasnya */
+.fsb{display:none}
+.app:fullscreen{width:100%;height:100%;padding:0;gap:8px;background:#000;grid:minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"main" "bar"}
+.app:fullscreen header,.app:fullscreen #queue,.app:fullscreen #sound,.app:fullscreen #res,.app:fullscreen #ed,.app:fullscreen #note{display:none}
+.app:fullscreen #stage{display:grid;flex:1;min-height:0;aspect-ratio:auto;border-radius:0}.app:fullscreen #lyr{font-size:min(6.2vw,13vh)}
+.app:fullscreen #bar{position:static;box-shadow:none;border-radius:0;padding-block:8px}.app:fullscreen #ytalt{order:9}
+@media(min-width:1051px){.app:fullscreen #bar{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto}.app:fullscreen #vol{width:110px;flex:none}.app:fullscreen #voli{flex:none;display:flex}}
+.app:fullscreen .vol>#fss,.app:fullscreen .vol>#fsq{display:inline-flex}.app:fullscreen .fsb{min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap;flex:none}.fsb[aria-pressed=true]{background:var(--hot);color:var(--onhot)}
+.app:fullscreen .panel#sound,.app:fullscreen .panel#queue{overflow:auto;border-radius:0;grid-area:side}
+.fs-sound .app:fullscreen,.fs-queue .app:fullscreen{grid:minmax(0,1fr) auto/minmax(0,1fr) min(300px,46vw);grid-template-areas:"main side" "bar bar"}
+.fs-sound .app:fullscreen #sound{display:grid;grid-template-columns:minmax(0,1fr)}.fs-queue .app:fullscreen #queue{display:flex}
+@media(orientation:portrait){.app:fullscreen #bar{grid-template-columns:minmax(0,1fr) auto auto auto auto}.app:fullscreen .fsb{grid-row:3;padding:0 12px}.app:fullscreen #fss{grid-column:1;justify-self:start}.app:fullscreen #fsq{grid-column:2/-1;justify-self:end}
+.fs-sound .app:fullscreen,.fs-queue .app:fullscreen{grid:minmax(210px,1fr) minmax(0,1.2fr) auto/minmax(0,1fr);grid-template-areas:"main" "side" "bar"}}
+@media(orientation:landscape) and (max-height:500px){
+.app:fullscreen{grid:minmax(0,1fr)/minmax(0,1fr) 152px;grid-template-areas:"main bar"}
+.fs-sound .app:fullscreen,.fs-queue .app:fullscreen{grid:minmax(0,1fr)/minmax(0,1fr) 270px 152px;grid-template-areas:"main side bar"}
+.app:fullscreen #bar{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:8px;padding:8px}
+.app:fullscreen #cover,.app:fullscreen #bs,.app:fullscreen .vol>#voli,.app:fullscreen .vol>#vol,.app:fullscreen .vol>#volv{display:none}
+.app:fullscreen .song{flex:none}.app:fullscreen #bt{font-size:13px;line-height:1.3;white-space:normal;text-align:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.app:fullscreen .mid{display:grid;gap:4px}.app:fullscreen .ctl{gap:2px}.app:fullscreen .ctl .ic{width:40px}.app:fullscreen #play{width:46px;height:46px;min-height:0}
+.app:fullscreen .line{display:grid;grid-template-columns:1fr 1fr;gap:0;font-size:13px}.app:fullscreen #seek{grid-column:1/-1;grid-row:1;height:28px}.app:fullscreen #dur{text-align:right}
+.app:fullscreen .vol{display:grid;gap:6px;justify-content:stretch;justify-items:stretch}.app:fullscreen #bar #bs{display:none}.app:fullscreen .fsb{min-height:38px}.app:fullscreen #full{width:100%;height:38px;min-height:0;background:var(--well)}
+.app:fullscreen .panel{padding:12px}}
 #ver{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--soft);margin-top:auto}#ver button{min-height:40px;padding:0 14px;font-size:14px;color:var(--ink)}
 #up{border:0;border-radius:20px;background:#1d1d21;color:var(--ink);padding:24px;width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}#up::backdrop{background:#000b}
 #up img{width:56px;border-radius:14px;display:block;margin-bottom:14px}#up h2{font-size:21px}#up p{color:var(--soft);margin-top:4px;font-size:15px}#up ul{margin:14px 0 0;padding-left:20px;display:grid;gap:4px;font-size:15px}#upq{margin:16px 0 0;display:flex;align-items:center;gap:16px;font-size:15px;color:var(--soft)}#upq[hidden]{display:none}#upq b{color:var(--ink)}#upq svg{width:150px;height:150px;border-radius:10px}@media(max-width:700px){#upq{display:none}}#up div{display:grid;gap:8px;margin-top:20px}#up button{width:100%;min-height:46px}

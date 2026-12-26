@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 // Fitur penuh (YouTube, mikrofon) aktif di GitHub Pages, hosting sendiri, dan localhost. Tidak aktif di pratinjau Claude.
 const PC = window.self === window.top && /^https?:$/.test(location.protocol) && !/claude|anthropic/.test(location.hostname);
-const I = { play: 'M6 4l14 8-14 8z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', up: 'M12 5l8 9h-5v6H9v-6H4z', prev: 'M5 4h3v16H5zM20 4v16L9 12z', next: 'M16 4h3v16h-3zM4 4l11 8-11 8z', add: 'M10.5 4h3v6.500H20v3h-6.500V20h-3v-6.500H4v-3h6.500z', ok: 'M4 12.500l2-2 4 4 8-8.500 2 2L10 18.500z', vol: 'M3 9v6h4l6 5V4L7 9zM16 8q4 4 0 8v-2.5q1.5-1.5 0-3z', full: 'M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z', x: 'M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z' };
+const I = { play: 'M6 4l14 8-14 8z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', up: 'M12 5l8 9h-5v6H9v-6H4z', prev: 'M5 4h3v16H5zM20 4v16L9 12z', next: 'M16 4h3v16h-3zM4 4l11 8-11 8z', add: 'M10.5 4h3v6.500H20v3h-6.500V20h-3v-6.500H4v-3h6.500z', ok: 'M4 12.500l2-2 4 4 8-8.500 2 2L10 18.500z', vol: 'M3 9v6h4l6 5V4L7 9zM16 8q4 4 0 8v-2.5q1.5-1.5 0-3z', full: 'M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z', exit: 'M8 3h2v7H3V7h5zM14 3h3v4h4v3h-7zM3 14h7v7H7v-4H3zM14 14h7v3h-4v4h-3z', x: 'M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z' };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 const cover = s => {
   const c = document.createElement('span'); c.className = 'cv'; const h = [...s.title].reduce((a, x) => (a * 31 + x.charCodeAt(0)) >>> 0, 7);
@@ -129,7 +129,7 @@ const plain = h => new DOMParser().parseFromString(h, 'text/html').body.textCont
 const found = new Map(); let findNo = 0, lastQ = '';
 function show(open) { if (open) window.Lirik?.closeEditor?.(); $('res').hidden = !open; document.body.classList.toggle('searching', open); if (open) $('res').scrollTop = 0; }
 // Tombol kembali di HP menutup hasil pencarian.
-function panel(open) { const was = !$('res').hidden; show(open); try { if (open && !was) history.pushState({ res: 1 }, ''); else if (!open && was && history.state?.res) history.back(); } catch {} }
+function panel(open) { if (open && document.fullscreenElement) document.exitFullscreen(); const was = !$('res').hidden; show(open); try { if (open && !was) history.pushState({ res: 1 }, ''); else if (!open && was && history.state?.res) history.back(); } catch {} }
 addEventListener('popstate', () => { findNo++; show(false); });
 function setup(msg) { panel(true); findNo++; $('rt').textContent = 'Aktifkan pencarian YouTube'; $('rs').textContent = msg || ''; $('hits').replaceChildren(); $('attr').hidden = true; $('setup').hidden = false; $('org').textContent = location.origin + '/*'; $('out').hidden = !lastQ; }
 // Pencarian selalu untuk versi karaoke: kata "karaoke" ditambahkan, lalu judul yang bukan karaoke disaring.
@@ -202,7 +202,16 @@ $('ku').onclick = () => setKey(key + 1); $('kd').onclick = () => setKey(key - 1)
 $('tmp').oninput = tempo; $('voc').oninput = vocal; $('voct').onclick = () => { $('voc').value = +$('voc').value ? 0 : 100; vocal(); };
 $('vol').oninput = () => { const v = +$('vol').value; $('volv').textContent = v + '%'; if (gain) gain.gain.value = v / 100; yt?.setVolume?.(v); };
 $('play').onclick = () => setPlay(!playing); $('restart').onclick = () => seekTo(0); $('next').onclick = advance;
-$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('stage').requestFullscreen?.().then(() => cur?.type === 'yt' && screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => note('Layar penuh tidak diizinkan di sini.'));
+const app = document.querySelector('.app');
+$('full').onclick = () => {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  panel(false); window.Lirik?.closeEditor?.();
+  // Di HP langsung landscape. Aplikasi Android mengatur putarannya sendiri.
+  app.requestFullscreen?.().then(() => { if (matchMedia('(pointer:coarse)').matches) screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(() => note('Layar penuh tidak diizinkan di sini.'));
+};
+const side = k => { const now = k && !document.body.classList.contains('fs-' + k) ? k : ''; for (const [n, b] of [['sound', 'fss'], ['queue', 'fsq']]) { document.body.classList.toggle('fs-' + n, n === now); $(b).setAttribute('aria-pressed', n === now); } };
+$('fss').onclick = () => side('sound'); $('fsq').onclick = () => side('queue');
+document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; if (!on) side(''); $('full').innerHTML = icon(on ? 'exit' : 'full'); $('full').setAttribute('aria-label', on ? 'Keluar dari layar penuh' : 'Layar penuh'); });
 $('seek').oninput = () => { dragging = true; $('now').textContent = mmss($('seek').value / 1000 * (cur?.dur || 0)); };
 $('seek').onchange = () => { dragging = false; seekTo($('seek').value / 1000 * (cur?.dur || 0)); };
 addEventListener('keydown', e => {
@@ -303,7 +312,7 @@ if (PC) {
 }
 // ---------- Pembaruan ----------
 // Saat merilis: samakan VERSI dengan "version" di version.json, dan ganti NAME di sw.js.
-const VERSI = '1.6', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
+const VERSI = '1.7', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
 const store = { get(k) { try { return localStorage[k]; } catch {} }, set(k, v) { try { localStorage[k] = v; } catch {} } };
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 let update = null, updateLast = 0; const returning = !!store.get('lantuninVersi') || JSON.parse(store.get('karaokeYT') || '[]').length > 0;

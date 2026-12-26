@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -52,7 +53,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
-        s.setUserAgentString(s.getUserAgentString() + " LantuninApp/1.1");
+        s.setUserAgentString(s.getUserAgentString() + " LantuninApp/1.2");
         web.addJavascriptInterface(new Bridge(), "LantuninAndroid");
         keepRenderer();
         current = this;
@@ -149,6 +150,8 @@ public class MainActivity extends Activity {
             full = v; fullDone = cb;
             root.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             web.setVisibility(View.INVISIBLE);
+            // Layar penuh selalu landscape, walau putar otomatis di HP dimatikan.
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
         }
         @Override public void onHideCustomView() { closeFull(); }
@@ -159,6 +162,7 @@ public class MainActivity extends Activity {
     void closeFull() {
         if (full == null) return;
         root.removeView(full); full = null;
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         web.setVisibility(View.VISIBLE);
         root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
         if (fullDone != null) { fullDone.onCustomViewHidden(); fullDone = null; }
