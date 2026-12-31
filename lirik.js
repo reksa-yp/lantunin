@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id), L = window.Lirik;
 let song = null, worker = null, timer = 0;
 const text = l => l.map(w => w.s).join('').trim();
 const stamp = t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${(t % 60).toFixed(2).padStart(5, '0')}`;
-const box = () => { const s = L.song(), ok = !!s && s.type !== 'yt' && L.pc && innerWidth > 700; $('lirbox').hidden = !ok; if (ok) { $('lirai').hidden = !!worker; $('lired').textContent = s.lines?.length ? 'Edit lirik' : 'Tulis lirik sendiri'; } };
+const box = () => { const s = L.song(), ok = !!s && s.type !== 'yt' && L.pc && innerWidth > 799; $('lirbox').hidden = !ok; if (ok) { $('lirai').hidden = !!worker; $('lired').textContent = s.lines?.length ? 'Edit lirik' : 'Tulis lirik sendiri'; } };
 L.onChange = () => { box(); if (song && L.song() !== song) close(); };
 
 function saveSoon() { clearTimeout(timer); const s = song; timer = setTimeout(() => L.save(s), 400); L.redraw(); }

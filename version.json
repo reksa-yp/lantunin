@@ -1,9 +1,9 @@
 {
-  "version": "1.8",
+  "version": "2.0",
   "notes": [
-    "Tombol mundur dan maju 10 detik",
-    "File lagu: ketuk panggung untuk putar atau jeda, ketuk 2x untuk lompat, geser untuk pindah menit",
-    "YouTube: geser atau ketuk 2x di bar pemutar"
+    "Tampilan baru: panggung lebih besar, warna Lantunin",
+    "Tombol pemutar sekarang ada di dalam video",
+    "Hasil pencarian tidak lagi menutupi video di PC"
   ],
   "apk": {
     "version": "1.2",

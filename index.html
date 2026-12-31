@@ -1,170 +1,144 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><title>Lantunin</title>
-<meta name="claude:search" content="Lantunin, aplikasi karaoke di browser: antrean lagu di kiri, panggung lirik di tengah, pengatur nada, vokal dan tempo di kanan, bar pemutar di bawah. Panel abu gelap membulat di atas latar hitam dengan panggung ungu. Karaoke player, vocal remover, transpose, key changer.">
+<meta name="claude:search" content="Lantunin, aplikasi karaoke di browser. Panggung besar berisi video atau lirik dengan tombol di dalamnya, kolom antrean lagu, pencarian dan pengatur nada, vokal, tempo dan mikrofon di sampingnya. Hitam, merah dan kuning. Karaoke player, vocal remover, transpose, key changer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="favicon.ico" sizes="32x32"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#000000">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#000;--panel:#141416;--ink:#fff;--soft:#b0aeb8;--well:#2a2a2f;--hot:#ff5574;--onhot:#24040c;--stage:#3a229c}
+:root{color-scheme:dark;--bg:#000;--side:#121011;--well:#231f21;--ink:#fffaf7;--soft:#b3a9ac;--red:#e3244f;--stage:#b3173c;--deep:#97102f;--sun:#ffcf33}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Plus Jakarta Sans","Segoe UI",sans-serif;overflow-x:clip}
-button,input{font:inherit;color:inherit}h1,h2,p{margin:0}[hidden]{display:none!important}
-button,.file{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--well);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-button:hover:not(:disabled),.file:hover{filter:brightness(1.15)}button:disabled,input:disabled{opacity:.4;cursor:default}
-.hot{background:var(--hot);color:var(--onhot)}.ic{width:44px;padding:0;background:none;flex:none}
-:focus-visible,.file:focus-within{outline:3px solid var(--hot);outline-offset:2px}
-svg{width:22px;height:22px;fill:currentColor;flex:none}input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--hot);cursor:pointer}
+body{margin:0;background:var(--bg);color:var(--ink);font:450 16px/1.5 Figtree,"Segoe UI",sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}h1,h2,p,ul,ol,figure{margin:0}ul{padding:0;list-style:none}[hidden]{display:none!important}
+h2{font-size:22px;font-weight:600;line-height:1.2}
+button,.file{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--well);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+@media(hover:hover){button:hover:not(:disabled),.file:hover{background:#383134}.hot:hover:not(:disabled),.file:hover{background:#c81b43}#play:hover:not(:disabled){background:#fff}.tabs button:hover:not(:disabled){background:none;color:var(--ink)}}button:disabled,input:disabled{opacity:.4;cursor:default}
+.hot,.file{background:var(--red)}
+.ic{width:44px;padding:0;background:none;flex:none}
+:focus-visible,.file:focus-within{outline:3px solid var(--sun);outline-offset:2px}
+svg{width:22px;height:22px;fill:currentColor;flex:none}input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--sun);cursor:pointer;background:none}
+.tip{font-size:14px;color:var(--soft)}.tip a,#setup a{color:var(--sun)}#bar #note:empty,#rs:empty,#edn:empty{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.app{height:100%;display:grid;gap:10px;padding:10px;grid:auto minmax(0,1fr) auto/280px minmax(0,1fr) 270px;grid-template-areas:"top top top" "queue main sound" "bar bar bar"}
-.panel{background:var(--panel);border-radius:16px;padding:18px;overflow:auto}
-h2{font-size:18px;font-weight:800;line-height:1.2}
-@media(max-width:1050px){.app{height:auto;grid:auto/minmax(0,1fr);grid-template-areas:"top" "main" "sound" "queue" "bar"}.panel{overflow:visible}}
-</style></head><body><div class="app">
-<style>
-header{grid-area:top;display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:26px;letter-spacing:-.03em;line-height:1}.logo svg{width:42px;height:42px}
-#find{flex:1 1 300px;max-width:620px;margin-inline:auto;display:flex;background:var(--panel);border-radius:26px;padding:4px}
-#find input{flex:1;height:44px;border:0;background:none;padding:0 18px;font-size:16px;border-radius:22px}#find input::placeholder{color:var(--soft)}
-#ytmsg{flex:1 1 260px;font-size:14px;text-align:center}
-</style>
-<header><div class="logo"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="128" fill="#e3244f"/><path d="M144 112v204q0 72 60 72c62 0 52-84 108-84s50 84 96 62" fill="none" stroke="#fff" stroke-width="58" stroke-linecap="round"/><circle cx="330" cy="172" r="46" fill="#ffcf33"/></svg>Lantunin</div>
-<form id="find" hidden><input type="text" id="term" placeholder="Cari lagu karaoke, atau tempel link YouTube" aria-label="Cari lagu karaoke atau tempel link YouTube"><button class="hot" id="go">Cari</button></form><p id="ytmsg"></p><button id="install" hidden>Pasang aplikasi</button></header>
-<style>
-main{grid-area:main;display:flex;flex-direction:column;gap:10px}
-#stage{position:relative;flex:1;min-height:320px;background:var(--stage);color:#fff;border-radius:16px;overflow:hidden;display:grid}
-#stage:fullscreen{border-radius:0}
-#info{position:absolute;top:22px;inset-inline:24px;z-index:1}#info h1{font-size:clamp(18px,2vw,26px);font-weight:800;line-height:1.2;overflow-wrap:anywhere}#info p{color:#d3c8ff;font-size:15px}
-#lyr{align-self:center;z-index:1;padding:96px 24px 110px;font-weight:800;font-size:clamp(28px,4.3vw,64px);letter-spacing:-.02em;line-height:1.15;display:grid;gap:.45em}
-#stage:fullscreen #lyr{font-size:6.4vw;padding-inline:5vw}
-#lyr .nx{color:#a897f0}#lyr .cur span{white-space:pre-wrap;background:linear-gradient(90deg,#ffcf33 var(--p,0%),#fff var(--p,0%));background-clip:text;-webkit-background-clip:text;color:transparent}
-#lyr small{font-size:17px;font-weight:500;letter-spacing:0;color:#d3c8ff;line-height:1.5}
-.wave{position:absolute;bottom:0;left:0;width:200%;height:96px;animation:w 14s linear infinite paused}.wave+.wave{height:64px;animation-duration:9s}.playing .wave{animation-play-state:running}@keyframes w{to{transform:translateX(-50%)}}
-#stage.media .wave{display:none}
+
+/* Kerangka: panggung di kiri, satu kolom daftar di kanan */
+.app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,31vw,430px);position:relative;background:var(--bg)}
+.player,.side{display:flex;flex-direction:column;min-height:0}.side{background:var(--side)}
+
+/* Panggung */
+#stage{position:relative;flex:1;min-height:0;background:var(--stage);overflow:hidden;display:grid;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#stage.media{background:#000}
+#mark{position:absolute;right:-6%;bottom:-16%;width:auto;height:92%;color:var(--deep)}#stage:not(.empty) #mark{display:none}#mark circle{fill:var(--sun)}
+#info{position:absolute;inset:clamp(20px,3.4vw,48px) clamp(18px,3.4vw,48px) auto;z-index:1}#info h1{font-size:20px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}#info p{color:#ffd3dc}
+.empty #info h1{font-size:clamp(40px,7.2vw,112px);font-weight:600;line-height:.98;letter-spacing:-.025em;max-width:8.2em;text-wrap:balance}.empty #info p{font-size:clamp(16px,1.5vw,20px);margin-top:18px;max-width:26em;color:#ffe3e9}
+#lyr{align-self:center;z-index:1;padding:90px clamp(18px,3.4vw,48px);font-weight:650;font-size:clamp(28px,4.9vw,84px);letter-spacing:-.02em;line-height:1.08;display:grid;gap:.42em}
+#lyr .nx{color:#ff9db1}#lyr .cur span{white-space:pre-wrap;background:linear-gradient(90deg,var(--sun) var(--p,0%),#fff var(--p,0%));background-clip:text;-webkit-background-clip:text;color:transparent}
+#lyr small{font-size:17px;font-weight:450;letter-spacing:0;color:#ffd3dc;line-height:1.5;max-width:34em}
 #vid,#ytbox,#ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}#vid{object-fit:contain}
-#note{background:var(--panel);border-radius:16px;padding:12px 18px;font-size:15px}
-</style>
-<main><section id="stage" aria-label="Panggung"><div id="info"><h1 id="title"></h1><p id="sub"></p></div><div id="lyr"></div><div id="gest" hidden aria-hidden="true"></div>
-<svg class="wave" viewBox="0 0 2400 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#e3244f" d="M0 50Q150-10 300 50T600 50T900 50T1200 50T1500 50T1800 50T2100 50T2400 50V100H0Z"/></svg><svg class="wave" viewBox="0 0 2400 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffcf33" d="M0 60Q100 0 200 60T400 60T600 60T800 60T1000 60T1200 60T1400 60T1600 60T1800 60T2000 60T2200 60T2400 60V100H0Z"/></svg>
-<video id="vid" muted playsinline hidden></video><div id="ytbox" hidden></div></section>
-<style>
-#res{flex:1;display:flex;flex-direction:column;gap:12px;min-height:200px}
-.searching #stage{flex:0 0 230px;min-height:230px}.searching #lyr{font-size:26px;padding-block:70px 60px}.searching .wave{height:44px}.searching .wave+.wave{height:28px}
-.rh{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.rh h2{flex:1 1 200px;overflow-wrap:anywhere}
-#hits{list-style:none;margin:0;padding:0;display:grid;gap:4px}#hits li{display:grid;grid-template-columns:112px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:6px;border-radius:10px}#hits li:hover{background:var(--well)}
-#hits img{width:112px;height:63px;object-fit:cover;border-radius:6px;display:block;background:var(--well)}#hits b{display:block;font-weight:700;line-height:1.3;overflow-wrap:anywhere}#hits span{font-size:14px;color:var(--soft)}
-#setup{display:grid;gap:12px;max-width:640px}#setup ol{margin:0;padding-left:22px;display:grid;gap:6px}#setup a,#res .tip a{color:var(--hot)}#keyf{display:flex;flex-wrap:wrap;gap:8px}#keyf input{flex:1 1 240px;height:44px;border:1px solid #5b5964;border-radius:22px;background:var(--well);padding:0 16px;font-size:16px}
-@media(max-width:700px){#hits li{grid-template-columns:88px minmax(0,1fr) auto}#hits img{width:88px;height:50px}#hits .q{grid-column:2/-1;justify-self:start}}
-</style>
-<style>
-#ed{flex:1;display:flex;flex-direction:column;gap:12px;min-height:200px}#edl{list-style:none;margin:0;padding:0;display:grid;gap:6px}#edl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center}
-#edl input{width:100%;height:44px;border:1px solid #45434e;border-radius:10px;background:var(--well);padding:0 12px;font-size:16px}#edl .g{font-variant-numeric:tabular-nums;padding:0 12px}#edl .d{background:none;color:var(--soft)}#edn:empty{display:none}
-#lirbox,#aiprog{display:grid;gap:8px}#aib{width:100%;height:8px;accent-color:var(--hot)}
-#ai{border:0;border-radius:20px;background:#1d1d21;color:var(--ink);padding:24px;width:min(460px,calc(100vw - 32px))}#ai::backdrop{background:#000b}#ai form{display:grid;gap:14px}#ai p{color:var(--soft);font-size:15px}#ai label{display:flex;gap:12px;align-items:start;font-size:15px}#ai label b{display:block}#ai input{accent-color:var(--hot);width:20px;height:20px;margin:2px 0 0;flex:none}#ai select{flex:1;height:44px;border-radius:10px;border:1px solid #45434e;background:var(--well);color:inherit;font:inherit;padding:0 10px}#ai .la{align-items:center}
-</style>
-<section class="panel" id="ed" hidden aria-label="Editor lirik"><div class="rh"><h2 id="edt"></h2><button id="edx">Selesai</button></div><div class="rh"><button id="eda" class="hot">Tambah baris</button><button id="edm">Semua −0,5 dtk</button><button id="edp">Semua +0,5 dtk</button><button id="eds">Unduh .lrc</button></div><p id="edn" class="tip"></p><ul id="edl"></ul></section>
-<section class="panel" id="res" hidden aria-label="Hasil pencarian"><div class="rh"><h2 id="rt"></h2><button id="rk">Kunci API</button><button id="rx">Tutup</button></div><p id="rs" role="status"></p><ul id="hits"></ul>
-<div id="setup" hidden><p>Pencarian di dalam aplikasi butuh kunci API YouTube. Gratis, dan cukup diatur sekali.</p><ol><li>Buka <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3 di Google Cloud</a>, buat project, lalu klik Enable.</li><li>Buka Credentials, pilih Create credentials, lalu API key.</li><li>Batasi kuncinya: Websites, isi <b id="org"></b>. Pada API restrictions pilih YouTube Data API v3.</li><li>Tempel kuncinya di bawah ini.</li></ol>
-<form id="keyf"><input type="password" id="apikey" autocomplete="off" placeholder="Kunci API" aria-label="Kunci API YouTube"><button class="hot">Simpan</button></form><p class="tip">Kunci hanya disimpan di browser ini. Kosongkan lalu Simpan untuk menghapusnya.</p><div><button id="out">Buka YouTube di browser saja</button></div></div>
-<p class="tip" id="attr" hidden>Hasil dari YouTube. <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Ketentuan YouTube</a> dan <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privasi Google</a>.</p></section><p id="note" role="status"></p></main>
-<style>
-#queue{grid-area:queue;display:flex;flex-direction:column;gap:14px}
-#q{list-style:none;margin:0 -8px;padding:0}#q li{display:flex;align-items:center;border-radius:10px}#q li.on{background:var(--well)}
-#q .pick{flex:1;background:none;border-radius:10px;justify-content:start;text-align:left;padding:8px;gap:12px;font-weight:500}#q .pick div{flex:1}
-#q b,#bar b{display:block;font-weight:700;line-height:1.3;overflow-wrap:anywhere}#q li.on b{color:var(--hot)}#q .pick div span,#bar #bs{font-size:14px;color:var(--soft);line-height:1.35;display:block}
-#q .ic{width:32px}#q .ic svg{width:17px;height:17px}
-.cv{width:48px;height:48px;border-radius:8px;flex:none;display:grid;place-items:center;background:var(--c) center/cover;color:#fff}.cv svg{width:30px;height:30px}
-.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}.tip{font-size:14px;color:var(--soft)}
-</style>
-<section class="panel" id="queue"><h2>Antrean lagu</h2><ul id="q"></ul><p class="tip" id="noq">Belum ada lagu.</p><label class="file hot"><input type="file" id="files" accept="audio/*,video/*,.lrc" multiple aria-label="Tambah file lagu">Tambah file lagu</label>
-<p class="tip">MP3, WAV, M4A, atau MP4. Sertakan file .lrc bernama sama supaya liriknya tampil. File tetap di perangkat ini.</p><button id="sup">Support Developer</button><div id="ver"><span id="vern"></span><button id="cek">Periksa update</button></div></section>
-<style>
-#sound{grid-area:sound;display:grid;gap:22px;align-content:start}
-#sound label,.lab{display:flex;justify-content:space-between;gap:8px;font-weight:700}
-.keys{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;margin-top:6px}.keys button{padding:0;font-size:22px}
-.bars{display:flex;gap:3px;align-items:center;height:44px}.bars i{flex:1;height:14px;border-radius:3px;background:#45434e}.bars i.z{height:26px}.bars i.on{background:var(--hot);height:40px}
-#sound output{color:var(--hot)}#sound button{width:100%}#voct{margin-top:6px}#ytalt{display:grid;gap:8px}#micbox{display:grid;gap:4px}
-@media(min-width:600px) and (max-width:1050px){#sound{grid-template-columns:1fr 1fr}#sound h2{grid-column:1/-1}}
-</style>
-<section class="panel" id="sound"><h2>Atur suara</h2>
-<div id="ytalt" hidden><div class="lab"><span>Cari versi lain lagu ini</span></div><button id="ytc" aria-pressed="false">Tombol YouTube di video</button><button data-v="karaoke tanpa vokal">Tanpa vokal</button><button data-v="karaoke nada pria">Nada pria</button><button data-v="karaoke nada wanita">Nada wanita</button><button data-v="karaoke lower key">Nada lebih rendah</button><p class="tip">Nada dan vokal video YouTube tidak bisa diubah langsung. Untuk itu, pakai file lagu sendiri.</p></div>
+#gest{position:absolute;inset:0 0 auto;margin:16px auto;width:max-content;z-index:4;pointer-events:none;background:#000c;border-radius:10px;padding:8px 18px;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* Tombol di dalam panggung (file sendiri). Untuk YouTube tombolnya milik pemutar YouTube. */
+#ctrl{font-variant-numeric:tabular-nums}
+#stage #ctrl{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:#0008;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+#stage.show #ctrl{opacity:1;visibility:visible}
+.ctl{display:flex;align-items:center;gap:clamp(18px,5vw,56px)}.ctl .ic{width:60px;height:60px;font-size:18px;font-weight:600;border-radius:50%}#play{width:84px;height:84px;padding:0;border-radius:50%;background:#fffaf7;color:#1a0a0f}#play svg{width:40px;height:40px}
+#stage .ctl .ic:hover{background:#0007}
+.line{display:flex;align-items:center;gap:12px}#stage .line{position:absolute;inset:auto 0 0;padding:8px clamp(14px,2vw,28px) 12px}.line>input{flex:1}
+#under{padding:8px 20px 0}#under #ctrl{display:flex;align-items:center;gap:16px}#under .ctl{gap:2px}#under .ctl .ic{width:44px;height:44px;font-size:15px}#under #play{width:46px;height:46px;min-height:0}#under #play svg{width:24px;height:24px}#under .line{flex:1}
+
+/* Judul lagu */
+#bar{display:flex;align-items:center;gap:16px;padding:14px clamp(16px,2vw,28px);min-height:76px}#bar .song{flex:1}#bt{display:block;font-size:18px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bs,#note{font-size:15px;color:var(--soft);line-height:1.35}#note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.empty~#bar{display:none}#note:not(:empty)+#bs,#bs.off{display:none}
+#tools{display:flex;gap:4px;flex:none}#fss,#fsq{display:none}#rail{display:none}
+
+/* Kolom daftar */
+.head{display:flex;align-items:center;gap:12px;padding:16px 18px 12px}.logo{display:flex;flex:none}.logo svg{width:44px;height:44px}
+#find{flex:1;display:flex;background:var(--well);border-radius:10px}#find:focus-within{outline:3px solid var(--sun)}#find input{flex:1;height:48px;border:0;background:none;padding:0 6px 0 14px;outline:0}#find input::placeholder{color:var(--soft)}#go{background:none;color:var(--sun);min-height:48px}
+#ytmsg{font-size:14px;line-height:1.4;color:var(--soft)}
+.tabs{display:flex;gap:22px;padding:0 18px}.tabs button{background:none;padding:0;border-radius:0;font-size:18px;color:var(--soft);min-height:48px}.tabs button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px var(--sun)}
+.pane{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 18px 24px}
+.pane>section{display:none}body[data-tab=queue] #queue{display:flex}body[data-tab=sound] #sound{display:grid}
+.searching #queue,.searching #sound,.searching .tabs{display:none!important}.pane>#res:not([hidden]),.pane>#ed:not([hidden]){display:flex;flex-direction:column;gap:14px}
+#queue{flex-direction:column;gap:16px;min-height:100%}
+#q{margin:0 -8px}#q li{display:flex;align-items:center;border-radius:10px}#q li.on{background:var(--well)}#q .pick{flex:1;background:none;justify-content:start;text-align:left;padding:8px;gap:12px;font-weight:450;height:auto}#q .pick div{flex:1}
+#q b,#hits b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:600;line-height:1.3;overflow-wrap:anywhere}#q li.on b{color:var(--sun)}#q .pick div span,#hits div span{display:block;font-size:14px;color:var(--soft);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#q .ic{width:36px;color:var(--soft)}#q .ic svg{width:17px;height:17px}
+.cv{width:72px;height:41px;border-radius:6px;flex:none;display:grid;place-items:center;background:var(--stage) center/cover}.cv svg{width:28px;height:28px}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#noq{font-size:18px;color:var(--ink)}
+.foot{margin-top:auto;display:grid;gap:4px}.foot button{justify-content:start;background:none;padding:0;min-height:40px;color:var(--soft)}.foot button:hover{color:var(--ink);background:none!important}#sup{color:var(--sun)}#ver{display:flex;align-items:center;justify-content:space-between;color:var(--soft);font-size:15px}
+.rh{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.rh h2{flex:1 1 150px;overflow-wrap:anywhere}
+#hits{display:grid;gap:2px;margin:0 -8px}#hits li{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px;border-radius:10px;cursor:pointer}#hits li:hover{background:var(--well)}#hits img{width:112px;height:63px;object-fit:cover;border-radius:6px;display:block;background:var(--well)}
+#hits .p{display:none}#hits .q{width:44px;padding:0;border-radius:50%}#hits button span{display:none}#hits button svg{width:18px;height:18px}
+#setup{display:grid;gap:12px}#setup ol{padding-left:22px;display:grid;gap:6px}#keyf{display:flex;flex-wrap:wrap;gap:8px}#keyf input{flex:1 1 200px;height:46px;border:0;border-radius:10px;background:var(--well);padding:0 14px}
+
+/* Atur suara */
+#sound{gap:26px;align-content:start}#sound label,.lab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}#sound output{color:var(--sun);font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:52px 1fr 52px;gap:10px;align-items:center;margin-top:8px}.keys button{padding:0;font-size:24px;height:52px}
+.bars{display:flex;gap:4px;align-items:center;height:52px}.bars i{flex:1;height:16px;border-radius:3px;background:#4a4044}.bars i.z{height:30px}.bars i.on{background:var(--sun);height:48px}
+#voct,#mic{width:100%;margin-top:6px}#ytalt,#lirbox,#aiprog,#micbox{display:grid;gap:8px}#ytalt{grid-template-columns:1fr 1fr}#ytalt .lab,#ytalt .tip,#ytc{grid-column:1/-1}#ytc{order:9}#ytc[aria-pressed=true]::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--sun)}
+#aib{width:100%;height:8px;accent-color:var(--sun)}
+#edl{display:grid;gap:14px}#edl li{display:grid;grid-template-columns:auto 1fr auto;gap:6px}#edl input{grid-column:1/-1;grid-row:1;width:100%;height:46px;border:0;border-radius:10px;background:var(--well);padding:0 14px}#edl button{min-height:36px;padding:0 10px;font-size:14px;background:none;color:var(--soft);font-variant-numeric:tabular-nums}#edl .g{color:var(--sun)}#edl .n{justify-self:start}
+
+/* Dialog */
+dialog{border:0;border-radius:16px;background:#1b1719;color:var(--ink);padding:26px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}dialog::backdrop{background:#000c}dialog h2{font-size:24px}dialog p{color:var(--soft)}
+#ai form{display:grid;gap:14px}#ai label{display:flex;gap:12px;align-items:start}#ai label b{display:block;font-weight:600}#ai input{accent-color:var(--sun);width:20px;height:20px;margin:2px 0 0;flex:none}#ai select{flex:1;height:46px;border-radius:10px;border:0;background:var(--well);padding:0 10px}#ai .la{align-items:center}
+#up img{width:56px;border-radius:14px;display:block;margin-bottom:16px}#up p{margin-top:6px}#up ul{margin:16px 0 0;padding-left:20px;list-style:disc;display:grid;gap:4px}#up div{display:grid;gap:8px;margin-top:22px}#up button{min-height:48px}
+#upq{margin:18px 0 0;display:flex;align-items:center;gap:16px;color:var(--soft)}#upq b{color:var(--ink)}#upq svg{width:150px;height:150px;border-radius:10px}@media(max-width:700px){#upq{display:none}}
+
+/* HP berdiri: panggung di atas, daftar di bawah. Saat mencari, hasilnya didahulukan. */
+@media(max-width:799px){
+.app:not(:fullscreen){display:flex;flex-direction:column;background:var(--side)}.app:not(:fullscreen) .player,.app:not(:fullscreen) .side{display:contents}
+.head{order:1;padding:10px 12px}.logo svg{width:40px;height:40px}#find input{height:44px}#go{min-height:44px}
+#stage{order:2;flex:none;height:min(52vh,430px)}#stage.media{height:auto;aspect-ratio:16/9;min-height:200px}#stage:not(.media):not(.empty){height:min(44vh,360px)}#under{order:3}#bar{order:3;padding:8px 12px 8px 16px;min-height:60px}.tabs{order:4;padding:0 16px}.pane{order:5;padding:14px 16px 24px}
+#bt{font-size:16px}#bs,#note{font-size:14px}#info{inset:16px 16px auto}#info h1{font-size:16px}#lyr{padding:56px 16px;font-size:30px}.empty #info h1{font-size:clamp(40px,13vw,60px)}.empty #info p{margin-top:12px}#mark{height:74%;right:-14%}
+.ctl{gap:26px}.ctl .ic{width:52px;height:52px;font-size:16px}#play{width:68px;height:68px}#play svg{width:32px;height:32px}
+.searching #stage{display:none}.searching.yt:not(.ytidle) #stage{display:grid;order:6;height:200px;min-height:200px;aspect-ratio:auto}.searching #under,.searching #bar{order:7}
+#hits li{grid-template-columns:104px minmax(0,1fr) auto}#hits img{width:104px;height:59px}}
+@media(max-height:500px) and (min-width:800px){#bar{min-height:52px;padding-block:6px}.head{padding-block:8px}.tabs button{min-height:40px}.empty #info h1{font-size:52px}}
+
+/* Layar penuh: panggung memenuhi layar */
+.app:fullscreen{width:100%;height:100%;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) auto auto;background:#000}
+.app:fullscreen .player,.app:fullscreen .side{display:contents}.app:fullscreen .head,.app:fullscreen .tabs,.app:fullscreen #bar,.app:fullscreen #res,.app:fullscreen #ed{display:none!important}
+.app:fullscreen #stage{grid-area:1/1;height:auto;min-height:0;aspect-ratio:auto}.app:fullscreen #lyr{font-size:min(7vw,15vh)}.app:fullscreen #fss,.app:fullscreen #fsq{display:inline-flex}.app:fullscreen #tools .ic{width:48px;height:48px}
+#tools button[aria-pressed=true]{color:var(--sun)}
+.app:fullscreen .pane{display:none;grid-area:1/2;width:min(330px,44vw);background:var(--side)}.fs-side .app:fullscreen .pane{display:block}
+.fs-side:not(.yt) .app:fullscreen .pane{grid-area:1/1/-1/-1;position:absolute;inset:0 0 68px auto;z-index:5}.fs-side:not(.yt) .app:fullscreen #ctrl{opacity:1;visibility:visible}
+@media(orientation:portrait){.fs-side:not(.yt) .app:fullscreen .pane{inset:auto 0 118px;width:auto;height:50vh}.app:fullscreen #stage .line{flex-wrap:wrap}.app:fullscreen #stage #tools{flex-basis:100%;justify-content:space-around}.fs-side:not(.yt) .app:fullscreen .ctl{align-self:start;margin-top:16vh}}@media(orientation:landscape){.fs-side:not(.yt) .app:fullscreen .ctl{margin-right:min(330px,44vw)}}
+.yt .app:fullscreen #rail{display:flex;grid-area:1/3;align-items:center;padding:0 2px}.yt .app:fullscreen #rail #tools{flex-direction:column}.app:fullscreen #under{grid-area:2/1/2/-1;padding:4px 16px}
+@media(orientation:portrait){.yt .app:fullscreen{grid-template:minmax(210px,1fr) auto auto auto/minmax(0,1fr)}.yt .app:fullscreen #under{grid-area:2/1}.yt .app:fullscreen .pane{grid-area:3/1;width:auto;height:46vh}.yt .app:fullscreen #rail{grid-area:4/1;justify-content:center}.yt .app:fullscreen #rail #tools{flex-direction:row}}
+</style></head><body data-tab="queue"><div class="app">
+<main class="player"><section id="stage" class="empty" aria-label="Panggung">
+<svg id="mark" viewBox="100 70 360 360" aria-hidden="true"><path d="M144 112v204q0 72 60 72c62 0 52-84 108-84s50 84 96 62" fill="none" stroke="currentColor" stroke-width="58" stroke-linecap="round"/><circle cx="330" cy="172" r="46"/></svg>
+<div id="info"><h1 id="title">Mau nyanyi lagu apa?</h1><p id="sub"></p></div><div id="lyr"></div>
+<video id="vid" muted playsinline hidden></video><div id="ytbox" hidden></div>
+<div id="ctrl" hidden><div class="ctl"><button class="ic" id="b10" aria-label="Mundur 10 detik">−10</button><button id="play" aria-label="Putar"></button><button class="ic" id="f10" aria-label="Maju 10 detik">+10</button></div>
+<div class="line"><span id="now">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posisi lagu"><span id="dur">0:00</span></div></div>
+<div id="gest" hidden aria-hidden="true"></div></section>
+<div id="under"></div>
+<div id="bar"><div class="song"><b id="bt"></b><p id="note" role="status"></p><span id="bs"></span></div>
+<div id="tools"><button class="ic" id="next" aria-label="Lagu berikutnya" title="Lagu berikutnya"></button><button class="ic" id="fss" aria-label="Atur suara" title="Atur suara" aria-pressed="false"></button><button class="ic" id="fsq" aria-label="Antrean" title="Antrean" aria-pressed="false"></button><button class="ic" id="full" aria-label="Layar penuh" title="Layar penuh"></button></div></div>
+<div id="rail"></div></main>
+<div class="side"><header class="head"><div class="logo" role="img" aria-label="Lantunin"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="128" fill="#e3244f"/><path d="M144 112v204q0 72 60 72c62 0 52-84 108-84s50 84 96 62" fill="none" stroke="#fff" stroke-width="58" stroke-linecap="round"/><circle cx="330" cy="172" r="46" fill="#ffcf33"/></svg></div>
+<form id="find" role="search" hidden><input type="text" id="term" placeholder="Judul lagu atau link YouTube" aria-label="Judul lagu atau link YouTube" autocomplete="off"><button id="go">Cari</button></form><p id="ytmsg"></p></header>
+<nav class="tabs" aria-label="Panel"><button id="tq" aria-pressed="true">Antrean</button><button id="ts" aria-pressed="false">Atur suara</button></nav>
+<div class="pane">
+<section id="queue" aria-label="Antrean lagu"><ul id="q"></ul><p id="noq">Antrean masih kosong.</p><label class="file"><input type="file" id="files" accept="audio/*,video/*,.lrc" multiple aria-label="Tambah file lagu">Tambah file lagu</label>
+<p class="tip">MP3, WAV, M4A, atau MP4. Pilih juga file .lrc bernama sama kalau punya liriknya. File tetap di perangkat ini.</p>
+<div class="foot"><button id="install" hidden>Pasang aplikasi</button><button id="sup">Support Developer</button><div id="ver"><span id="vern"></span><button id="cek">Periksa update</button></div></div></section>
+<section id="sound" aria-label="Atur suara">
 <div id="keybox"><div class="lab"><span>Nada dasar</span><output id="keyv">Asli</output></div><div class="keys"><button id="kd" aria-label="Turunkan nada">−</button><div class="bars" id="bars" aria-hidden="true"></div><button id="ku" aria-label="Naikkan nada">+</button></div></div>
 <div id="vocbox"><label for="voc"><span>Vokal penyanyi</span><output id="vocv"></output></label><input type="range" id="voc" min="0" max="100" value="0"><button id="voct">Vokal asli</button></div>
 <div><label for="tmp"><span>Tempo</span><output id="tmpv">100%</output></label><input type="range" id="tmp" min="70" max="130" step="5" value="100"></div>
-<div id="lirbox" hidden><div class="lab"><span>Lirik</span></div><button id="lirai">Buat lirik otomatis (AI)</button><button id="lired">Tulis lirik sendiri</button><div id="aiprog" hidden><p id="aip" class="tip" role="status"></p><progress id="aib" max="1"></progress><button id="aic">Batalkan</button></div></div>
-<div id="micbox" hidden><label for="micg"><span>Mikrofon</span><output id="micv">Mati</output></label><input type="range" id="micg" min="0" max="150" value="80"><label for="echo"><span>Gema</span></label><input type="range" id="echo" min="0" max="70" value="30"><button id="mic">Nyalakan mik</button></div></section>
-<style>
-#bar{grid-area:bar;background:var(--panel);border-radius:16px;padding:10px 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr);gap:8px 24px;align-items:center}
-.song{display:flex;gap:12px;align-items:center}.song div{flex:1}.ctl{display:flex;justify-content:center;gap:10px;align-items:center}
-#play{width:50px;height:50px;border-radius:50%;padding:0}#play svg{width:26px;height:26px}
-.line{display:flex;gap:12px;align-items:center;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
-.vol{display:flex;align-items:center;gap:8px;justify-content:end}.vol input{max-width:130px}#volv{font-size:14px;color:var(--soft);width:42px}
-@media(max-width:1050px){#bar{position:sticky;bottom:10px;z-index:5;box-shadow:0 4px 18px #000c}}
-@media(max-width:700px){#bar{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}.mid{display:contents}.line{grid-column:1/-1;grid-row:2}.ctl{gap:0}.vol{display:none}}
-</style>
-<footer id="bar"><div class="song"><span id="cover"></span><div><b id="bt"></b><span id="bs"></span></div></div>
-<div class="mid"><div class="ctl"><button class="ic" id="restart" aria-label="Ulang dari awal"></button><button class="ic j" id="b10" aria-label="Mundur 10 detik">−10</button><button id="play" class="hot"></button><button class="ic j" id="f10" aria-label="Maju 10 detik">+10</button><button class="ic" id="next" aria-label="Lagu berikutnya"></button></div>
-<div class="line"><span id="now">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posisi lagu"><span id="dur">0:00</span></div></div>
-<div class="vol"><span id="voli"></span><input type="range" id="vol" min="0" max="100" value="85" aria-label="Volume musik"><output id="volv">85%</output><button class="fsb" id="fss" aria-pressed="false">Atur suara</button><button class="fsb" id="fsq" aria-pressed="false">Antrean</button><button class="ic" id="full" aria-label="Layar penuh"></button></div></footer>
-</div>
-<style>
-/* Gestur: di panggung untuk file sendiri, di bar kontrol untuk semua lagu. Tidak pernah di atas pemutar YouTube. */
-#stage,#bar{touch-action:pan-y;user-select:none;-webkit-user-select:none}#stage:not(.yts){cursor:pointer}
-#gest{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;z-index:3;pointer-events:none;background:#000b;color:#fff;border-radius:30px;padding:14px 26px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
-.ctl .j{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}#ytc{grid-column:1/-1;order:9}#ytc[aria-pressed=true]{background:var(--hot);color:var(--onhot)}
-@media(max-width:700px){#restart{display:none}#bar .ctl .ic{width:36px}}
-</style>
-<style>
-/* Layar penuh: kontrol di bawah atau di samping video, tidak pernah di atasnya */
-.fsb{display:none}
-.app:fullscreen{width:100%;height:100%;padding:0;gap:8px;background:#000;grid:minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"main" "bar"}
-.app:fullscreen header,.app:fullscreen #queue,.app:fullscreen #sound,.app:fullscreen #res,.app:fullscreen #ed,.app:fullscreen #note{display:none}
-.app:fullscreen #stage{display:grid;flex:1;min-height:0;aspect-ratio:auto;border-radius:0}.app:fullscreen #lyr{font-size:min(6.2vw,13vh)}
-.app:fullscreen #bar{position:static;box-shadow:none;border-radius:0;padding-block:8px}.app:fullscreen #ytalt{order:9}
-@media(min-width:1051px){.app:fullscreen #bar{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto}.app:fullscreen #vol{width:110px;flex:none}.app:fullscreen #voli{flex:none;display:flex}}
-.app:fullscreen .vol>#fss,.app:fullscreen .vol>#fsq{display:inline-flex}.app:fullscreen .fsb{min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap;flex:none}.fsb[aria-pressed=true]{background:var(--hot);color:var(--onhot)}
-.app:fullscreen .panel#sound,.app:fullscreen .panel#queue{overflow:auto;border-radius:0;grid-area:side}
-.fs-sound .app:fullscreen,.fs-queue .app:fullscreen{grid:minmax(0,1fr) auto/minmax(0,1fr) min(300px,46vw);grid-template-areas:"main side" "bar bar"}
-.fs-sound .app:fullscreen #sound{display:grid;grid-template-columns:minmax(0,1fr)}.fs-queue .app:fullscreen #queue{display:flex}
-@media(orientation:portrait){.app:fullscreen #bar{grid-template-columns:minmax(0,1fr) auto auto auto auto}.app:fullscreen .fsb{grid-row:3;padding:0 12px}.app:fullscreen #fss{grid-column:1;justify-self:start}.app:fullscreen #fsq{grid-column:2/-1;justify-self:end}
-.fs-sound .app:fullscreen,.fs-queue .app:fullscreen{grid:minmax(210px,1fr) minmax(0,1.2fr) auto/minmax(0,1fr);grid-template-areas:"main" "side" "bar"}}
-@media(orientation:landscape) and (max-height:500px){
-.app:fullscreen{grid:minmax(0,1fr)/minmax(0,1fr) 152px;grid-template-areas:"main bar"}
-.fs-sound .app:fullscreen,.fs-queue .app:fullscreen{grid:minmax(0,1fr)/minmax(0,1fr) 270px 152px;grid-template-areas:"main side bar"}
-.app:fullscreen #bar{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:8px;padding:8px}
-.app:fullscreen #cover,.app:fullscreen #bs,.app:fullscreen .vol>#voli,.app:fullscreen .vol>#vol,.app:fullscreen .vol>#volv{display:none}
-.app:fullscreen .song{flex:none}.app:fullscreen #bt{font-size:13px;line-height:1.3;white-space:normal;text-align:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.app:fullscreen .mid{display:grid;gap:4px}.app:fullscreen .ctl{display:grid;grid-template-columns:1fr auto 1fr;gap:0 4px;justify-items:center}.app:fullscreen #bar .ctl .ic{width:42px;min-height:36px}.app:fullscreen #restart{display:inline-flex;order:4}.app:fullscreen #next{order:5;grid-column:3}.app:fullscreen #bar{overflow:auto}.app:fullscreen #play{width:46px;height:46px;min-height:0}
-.app:fullscreen .line{display:grid;grid-template-columns:1fr 1fr;gap:0;font-size:13px}.app:fullscreen #seek{grid-column:1/-1;grid-row:1;height:28px}.app:fullscreen #dur{text-align:right}
-.app:fullscreen .vol{display:grid;gap:6px;justify-content:stretch;justify-items:stretch}.app:fullscreen #bar #bs{display:none}.app:fullscreen .fsb{min-height:38px}.app:fullscreen #full{width:100%;height:38px;min-height:0;background:var(--well)}
-.app:fullscreen .panel{padding:12px}}
-@media(orientation:landscape) and (max-height:350px){.app:fullscreen .song{display:none}.app:fullscreen #bar{gap:4px}.app:fullscreen .vol{gap:4px}.app:fullscreen .fsb,.app:fullscreen #full{min-height:34px;height:34px}}
-#ver{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--soft);margin-top:auto}#ver button{min-height:40px;padding:0 14px;font-size:14px;color:var(--ink)}
-#up{border:0;border-radius:20px;background:#1d1d21;color:var(--ink);padding:24px;width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}#up::backdrop{background:#000b}
-#up img{width:56px;border-radius:14px;display:block;margin-bottom:14px}#up h2{font-size:21px}#up p{color:var(--soft);margin-top:4px;font-size:15px}#up ul{margin:14px 0 0;padding-left:20px;display:grid;gap:4px;font-size:15px}#upq{margin:16px 0 0;display:flex;align-items:center;gap:16px;font-size:15px;color:var(--soft)}#upq[hidden]{display:none}#upq b{color:var(--ink)}#upq svg{width:150px;height:150px;border-radius:10px}@media(max-width:700px){#upq{display:none}}#up div{display:grid;gap:8px;margin-top:20px}#up button{width:100%;min-height:46px}
-#note:empty{display:none}
-/* Tampilan HP: ringkas, dan saat mencari layar fokus ke hasil */
-@media(max-width:700px){
-body{font-size:14px}.app{gap:8px;padding:8px;grid-template-areas:"top" "main" "queue" "sound" "bar"}
-button,.file{min-height:40px;padding:0 14px}.panel{border-radius:14px;padding:12px}h2{font-size:15px}
-header{flex-wrap:nowrap;gap:8px}.logo{font-size:0;gap:0;flex:none}.logo svg{width:36px;height:36px}
-#find{flex:1 1 0;margin:0;padding:3px}#find input{height:36px;padding:0 6px 0 14px}#go{min-height:36px;padding:0 14px}#ytmsg{font-size:13px;text-align:left}
-#install{font-size:0;padding:0 12px;flex:none}#install::after{content:"Pasang";font-size:13px}
-#stage{flex:none;min-height:230px;border-radius:14px}#stage.media{min-height:200px;aspect-ratio:16/9}
-#info{top:12px;inset-inline:16px}#info h1{font-size:16px}#info p{font-size:13px}#lyr{padding:58px 16px 62px;font-size:26px}#lyr small{font-size:14px}.wave{height:54px}.wave+.wave{height:36px}
-#note{padding:8px 12px;font-size:13px;border-radius:12px}
-#queue{gap:8px}#q .pick{padding:5px 8px;gap:10px}#q b{font-size:14px}#q .pick div span{font-size:13px}.cv{width:38px;height:38px}#q b,#bt,#bs,#q .pick div span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tip{font-size:13px}
-#sound{gap:14px;grid-template-columns:minmax(0,1fr)}#ytalt{grid-template-columns:1fr 1fr}#ytalt .lab,#ytalt .tip{grid-column:1/-1}.bars{height:36px}.bars i.on{height:32px}
-#bar{bottom:8px;border-radius:14px;padding:8px 10px 4px;gap:0 8px}.song{gap:10px}#bt{font-size:14px}#bs{font-size:13px}#play{width:42px;height:42px;min-height:0}#play svg{width:22px;height:22px}#bar .ic{width:36px}#bar{grid-template-columns:minmax(0,1fr) auto auto}.vol{display:contents}.vol>:not(#full){display:none}.line{font-size:13px;gap:8px}.line input{height:24px}
-.searching .app{height:100dvh;grid:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"top" "main" "bar"}
-.searching #queue,.searching #sound,.searching #note{display:none}
-.searching #stage{display:none}.searching.yt:not(.ytidle) #stage{display:grid;order:2;flex:0 0 200px;min-height:200px;aspect-ratio:auto}
-.searching #res{overflow:auto;border:0}#res{gap:8px}.rh{flex-wrap:nowrap}.rh h2{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rs:empty{display:none}
-#hits{gap:0}#hits li{grid-template-columns:88px minmax(0,1fr) 40px 40px;gap:8px;padding:5px 0}#hits img{width:88px;height:50px}#hits b{font-size:14px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#hits span{font-size:13px}#hits div span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#hits button{width:40px;padding:0}#hits button span{display:none}#hits .q{grid-column:auto;justify-self:auto}
-}
-#hits button svg{width:18px;height:18px}#hits button span{color:inherit;font-size:inherit}
-</style>
+<div><label for="vol"><span>Volume musik</span><output id="volv">85%</output></label><input type="range" id="vol" min="0" max="100" value="85"></div>
+<div id="micbox" hidden><label for="micg"><span>Mikrofon</span><output id="micv">Mati</output></label><input type="range" id="micg" min="0" max="150" value="80"><label for="echo"><span>Gema</span></label><input type="range" id="echo" min="0" max="70" value="30"><button id="mic">Nyalakan mik</button></div>
+<div id="ytalt" hidden><div class="lab"><span>Cari versi lain lagu ini</span></div><button data-v="karaoke tanpa vokal">Tanpa vokal</button><button data-v="karaoke nada pria">Nada pria</button><button data-v="karaoke nada wanita">Nada wanita</button><button data-v="karaoke lower key">Nada rendah</button><p class="tip">Nada dan vokal video YouTube tidak bisa diubah langsung. Untuk itu, pakai file lagu sendiri.</p><button id="ytc" aria-pressed="true">Tombol YouTube di video</button></div>
+<div id="lirbox" hidden><div class="lab"><span>Lirik</span></div><button id="lirai">Buat lirik otomatis (AI)</button><button id="lired">Tulis lirik sendiri</button><div id="aiprog" hidden><p id="aip" class="tip" role="status"></p><progress id="aib" max="1"></progress><button id="aic">Batalkan</button></div></div></section>
+<section id="res" hidden aria-label="Hasil pencarian"><div class="rh"><h2 id="rt"></h2><button id="rk">Kunci API</button><button id="rx">Tutup</button></div><p id="rs" role="status"></p><ul id="hits"></ul>
+<div id="setup" hidden><p>Pencarian di dalam aplikasi butuh kunci API YouTube. Gratis, dan cukup diatur sekali.</p><ol><li>Buka <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3 di Google Cloud</a>, buat project, lalu klik Enable.</li><li>Buka Credentials, pilih Create credentials, lalu API key.</li><li>Batasi kuncinya: Websites, isi <b id="org"></b>. Pada API restrictions pilih YouTube Data API v3.</li><li>Tempel kuncinya di bawah ini.</li></ol>
+<form id="keyf"><input type="password" id="apikey" autocomplete="off" placeholder="Kunci API" aria-label="Kunci API YouTube"><button class="hot">Simpan</button></form><p class="tip">Kunci hanya disimpan di browser ini. Kosongkan lalu Simpan untuk menghapusnya.</p><div><button id="out">Buka YouTube di browser saja</button></div></div>
+<p class="tip" id="attr" hidden>Hasil dari YouTube. <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Ketentuan YouTube</a> dan <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privasi Google</a>.</p></section>
+<section id="ed" hidden aria-label="Editor lirik"><div class="rh"><h2 id="edt"></h2><button id="edx">Selesai</button></div><div class="rh"><button id="eda" class="hot">Tambah baris</button><button id="edm" title="Semua baris lebih cepat">−0,5 dtk</button><button id="edp" title="Semua baris lebih lambat">+0,5 dtk</button><button id="eds">Unduh .lrc</button></div><p id="edn" class="tip"></p><ul id="edl"></ul></section>
+</div></div></div>
 <dialog id="ai" aria-labelledby="ait"><form method="dialog"><h2 id="ait">Buat lirik otomatis</h2><p>AI mendengarkan lagunya di komputer ini. Lagu tidak diunggah. Hasilnya sering ada yang salah, jadi periksa lagi di editor.</p>
 <label><input type="radio" name="aisize" value="base" checked><span><b>Cepat</b>Unduhan pertama sekitar 80 sampai 210 MB</span></label><label><input type="radio" name="aisize" value="small"><span><b>Lebih teliti</b>Unduhan pertama sekitar 250 sampai 590 MB, lebih lama</span></label>
 <label class="la">Bahasa <select id="ailang"><option value="indonesian">Indonesia</option><option value="javanese">Jawa</option><option value="sundanese">Sunda</option><option value="english">Inggris</option><option value="malay">Melayu</option><option value="korean">Korea</option><option value="japanese">Jepang</option></select></label>
