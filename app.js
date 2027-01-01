@@ -353,7 +353,7 @@ if (PC) {
   const inApp = /LantuninApp/.test(navigator.userAgent) || matchMedia('(display-mode: standalone)').matches; let ask = null;
   $('install').hidden = inApp;
   addEventListener('beforeinstallprompt', e => { if (/Android/.test(navigator.userAgent)) return; e.preventDefault(); ask = e; });
-  $('install').onclick = () => { if (ask) { ask.prompt(); ask = null; } else location.href = location.hostname === 'localhost' ? 'https://reksa-yp.github.io/lantunin/pasang.html' : 'pasang.html'; };
+  $('install').onclick = () => { if (ask) { ask.prompt(); ask = null; } else location.href = location.hostname === 'localhost' ? 'https://lantunin.hdt-bersama.web.id/pasang.html' : 'pasang.html'; };
 }
 // ---------- Pembaruan ----------
 // Saat merilis: samakan VERSI dengan "version" di version.json, dan ganti NAME di sw.js.

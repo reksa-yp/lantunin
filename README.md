@@ -1,6 +1,6 @@
 # Lantunin
 
-Aplikasi karaoke yang berjalan di browser: https://reksa-yp.github.io/lantunin/
+Aplikasi karaoke yang berjalan di browser: https://lantunin.hdt-bersama.web.id/
 
 - Putar video karaoke YouTube lewat pemutar resminya, dengan antrean lagu
 - Transpose −6 sampai +6, atur tempo, dan hapus vokal untuk file lagu dari PC
@@ -15,7 +15,7 @@ Butuh kunci YouTube Data API v3. Panduannya muncul di aplikasi saat pertama kali
 
 ## Aplikasi Android
 
-Unduh APK dari https://reksa-yp.github.io/lantunin/pasang.html. Kodenya ada di folder `android/`, dibangun dengan `android/build.sh`. Kunci tanda tangan tidak disimpan di repository.
+Unduh APK dari https://lantunin.hdt-bersama.web.id/pasang.html. Kodenya ada di folder `android/`, dibangun dengan `android/build.sh`. Kunci tanda tangan tidak disimpan di repository.
 
 ## Merilis versi baru
 
