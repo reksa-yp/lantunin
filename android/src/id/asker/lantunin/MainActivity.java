@@ -25,7 +25,7 @@ import android.widget.FrameLayout;
 
 /** Membuka situs Lantunin sebagai aplikasi. Video YouTube tetap diputar oleh pemutar resminya. */
 public class MainActivity extends Activity {
-    static final String HOME = "https://reksa-yp.github.io/lantunin/";
+    static final String HOME = "https://lantunin.hdt-bersama.web.id/";
     static final int FILES = 1, MIC = 2, NOTIF = 3;
     /** Dipakai MusicService untuk mengirim perintah tombol notifikasi. */
     static MainActivity current;
