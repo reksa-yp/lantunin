@@ -1,9 +1,8 @@
 {
-  "version": "2.0",
+  "version": "2.1",
   "notes": [
-    "Tampilan baru: panggung lebih besar, warna Lantunin",
-    "Tombol pemutar sekarang ada di dalam video",
-    "Hasil pencarian tidak lagi menutupi video di PC"
+    "Ajakan dukungan hilang sendiri setelah donasi Anda masuk",
+    "Kode perangkat ditulis di kolom pesan Saweria"
   ],
   "apk": {
     "version": "1.2",

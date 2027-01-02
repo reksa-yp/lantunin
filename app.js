@@ -357,12 +357,12 @@ if (PC) {
 }
 // ---------- Pembaruan ----------
 // Saat merilis: samakan VERSI dengan "version" di version.json, dan ganti NAME di sw.js.
-const VERSI = '2.0', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
+const VERSI = '2.1', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
 const store = { get(k) { try { return localStorage[k]; } catch {} }, set(k, v) { try { localStorage[k] = v; } catch {} } };
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 let update = null, updateLast = 0; const returning = !!store.get('lantuninVersi') || JSON.parse(store.get('karaokeYT') || '[]').length > 0;
 function popup({ title, sub, notes, help, yes, onYes, later, no = 'Nanti saja', qr }) {
-  $('upq').hidden = !qr;
+  $('upq').hidden = !qr; $('upd').hidden = true;
   $('upl').textContent = no;
   $('upt').textContent = title; $('upv').textContent = sub; $('upk').textContent = help || ''; $('upk').hidden = !help; $('upy').textContent = yes; $('upl').hidden = !later;
   $('upn').replaceChildren(...(notes || []).map(n => { const li = document.createElement('li'); li.textContent = n; return li; })); $('upn').hidden = !notes?.length;
@@ -396,15 +396,39 @@ async function checkUpdate(manual) {
   if (!manual) greet();
   if (manual) { $('cek').disabled = false; $('cek').textContent = 'Periksa update'; }
 }
-// Dukungan sukarela lewat Saweria. Muncul setiap aplikasi dibuka atau dimuat ulang; tombolnya selalu ada di panel antrean.
-const SAWERIA = 'https://saweria.co/reksayp'; let greeted = false;
+// Dukungan sukarela lewat Saweria. Muncul setiap aplikasi dibuka sampai donasi dengan kode perangkat ini masuk.
+// Kode disimpan di browser atau aplikasi ini. Server hanya menerima kodenya, lalu menjawab sudah atau belum.
+const SAWERIA = 'https://saweria.co/reksayp', DONASI = 'https://pinapdf-donasi.reksayp.workers.dev'; let greeted = false, waiting = 0;
+const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const kode = (() => { let k = store.get('lantuninKode'); if (!/^LANT-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(k || '')) { const c = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => ABC[x & 31]).join(''); k = `LANT-${c.slice(0, 4)}-${c.slice(4)}`; store.set('lantuninKode', k); } return k; })();
+const donated = () => store.get('lantuninDonasi') === kode;
+async function checkDonation() { // true, false, atau null bila server tidak bisa dihubungi
+  if (donated()) return true;
+  try { const r = await fetch(`${DONASI}/cek?kode=${kode}`, { cache: 'no-store', signal: AbortSignal.timeout?.(8000) }); if (!r.ok) return null; const ok = (await r.json()).ok === true; if (ok) store.set('lantuninDonasi', kode); return ok; } catch { return null; }
+}
+function thanks() { clearInterval(waiting); waiting = 0; if ($('up').open && !$('upd').hidden) $('up').close(); note('Terima kasih atas dukungannya! Pesan ini tidak akan muncul lagi.'); }
+function waitDonation() { // setelah Saweria dibuka, cek tiap 6 detik selama 30 menit walau popup sudah ditutup
+  const until = Date.now() + 30 * 60e3; clearInterval(waiting);
+  waiting = setInterval(async () => { if (Date.now() > until) { clearInterval(waiting); waiting = 0; } else if (await checkDonation() && waiting) thanks(); }, 6000);
+}
+async function copyCode() {
+  try { await navigator.clipboard.writeText(kode); return true; } catch {}
+  const i = document.createElement('input'); i.value = kode; i.readOnly = true; $('up').append(i); i.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} i.remove(); return ok;
+}
 function support() {
   if ($('up').open) return;
-  popup({ title: 'Support Developer', sub: 'Terima kasih sudah memakai Lantunin! Aplikasi ini gratis. Kalau Anda suka, Anda bisa membantu developer lewat Saweria, berapa pun nominalnya.', help: 'Dukungan ini sukarela dan tidak membuka atau mengunci fitur apa pun.',
-    yes: 'Bantu lewat Saweria', no: 'Lain kali', qr: !APK, later() {}, onYes() { if (APK) { location.href = SAWERIA; return; } const a = document.createElement('a'); a.href = SAWERIA; a.target = '_blank'; a.rel = 'noopener'; a.click(); } });
+  if (donated()) return popup({ title: 'Support Developer', sub: 'Dukungan Anda sudah terkonfirmasi di perangkat ini. Terima kasih!', yes: 'Tutup' });
+  popup({ title: 'Support Developer', sub: 'Lantunin gratis. Kalau Anda suka, bantu developer lewat Saweria, berapa pun nominalnya. Tidak ada fitur yang dikunci.', yes: 'Salin kode dan buka Saweria', no: 'Nanti saja', qr: !APK, later() {} });
+  const say = s => { $('upst').textContent = s; }; say(waiting ? 'Menunggu donasi Anda…' : ''); $('upkode').textContent = kode; $('upd').hidden = false;
+  $('upsalin').onclick = async () => say(await copyCode() ? 'Kode disalin. Tempel di kolom pesan Saweria.' : 'Kode belum bisa disalin. Ketik kodenya di kolom pesan Saweria.');
+  $('upcek').onclick = async () => { say('Memeriksa donasi…'); const r = await checkDonation(); if (r) thanks(); else say(r === null ? 'Tidak bisa memeriksa donasi. Cek koneksi internet.' : 'Donasi dengan kode ini belum masuk. Coba lagi sebentar lagi.'); };
+  $('upy').onclick = () => {
+    copyCode().then(ok => say(ok ? 'Kode sudah disalin. Menunggu donasi Anda…' : 'Ketik kode di atas di kolom pesan Saweria. Menunggu donasi Anda…')); waitDonation();
+    if (APK) { location.href = SAWERIA; return; } const a = document.createElement('a'); a.href = SAWERIA; a.target = '_blank'; a.rel = 'noopener'; a.click();
+  };
 }
-function greet() {
-  if (greeted) return; greeted = true;
+async function greet() {
+  if (greeted) return; greeted = true; if (await checkDonation()) return;
   if ($('up').open) return $('up').addEventListener('close', () => setTimeout(() => { if (!playing) support(); }, 300), { once: true });
   if (!playing && !chosen && $('res').hidden && document.activeElement !== $('term')) support();
 }
