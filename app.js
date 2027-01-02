@@ -357,12 +357,12 @@ if (PC) {
 }
 // ---------- Pembaruan ----------
 // Saat merilis: samakan VERSI dengan "version" di version.json, dan ganti NAME di sw.js.
-const VERSI = '2.1', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
+const VERSI = '2.2', APK = (navigator.userAgent.match(/LantuninApp\/([\d.]+)/) || [])[1];
 const store = { get(k) { try { return localStorage[k]; } catch {} }, set(k, v) { try { localStorage[k] = v; } catch {} } };
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 let update = null, updateLast = 0; const returning = !!store.get('lantuninVersi') || JSON.parse(store.get('karaokeYT') || '[]').length > 0;
 function popup({ title, sub, notes, help, yes, onYes, later, no = 'Nanti saja', qr }) {
-  $('upq').hidden = !qr; $('upd').hidden = true;
+  $('upq').hidden = !qr; $('upd').hidden = $('upr').hidden = true;
   $('upl').textContent = no;
   $('upt').textContent = title; $('upv').textContent = sub; $('upk').textContent = help || ''; $('upk').hidden = !help; $('upy').textContent = yes; $('upl').hidden = !later;
   $('upn').replaceChildren(...(notes || []).map(n => { const li = document.createElement('li'); li.textContent = n; return li; })); $('upn').hidden = !notes?.length;
@@ -427,12 +427,32 @@ function support() {
     if (APK) { location.href = SAWERIA; return; } const a = document.createElement('a'); a.href = SAWERIA; a.target = '_blank'; a.rel = 'noopener'; a.click();
   };
 }
-async function greet() {
-  if (greeted) return; greeted = true; if (await checkDonation()) return;
-  if ($('up').open) return $('up').addEventListener('close', () => setTimeout(() => { if (!playing) support(); }, 300), { once: true });
-  if (!playing && !chosen && $('res').hidden && document.activeElement !== $('term')) support();
+// Rating, tampil di situs ASKER. Diajak 3 hari setelah pertama dipakai, lalu tiap 3 hari sampai perangkat ini menilai.
+const RATE = 3 * 864e5, rated = () => store.get('lantuninRating') === kode, rateLater = () => store.set('lantuninRatingNanti', Date.now() + RATE);
+async function rateDue() {
+  if (rated()) return false; const next = +store.get('lantuninRatingNanti'); if (!next) { rateLater(); return false; } if (Date.now() < next) return false;
+  try { const r = await fetch(`${DONASI}/sudah?kode=${kode}`, { cache: 'no-store', signal: AbortSignal.timeout?.(8000) }); if (!r.ok) return false; if (!(await r.json()).ok) return true; store.set('lantuninRating', kode); } catch {} return false;
 }
-$('sup').hidden = !PC; $('sup').onclick = support;
+function rate() {
+  if ($('up').open) return; const done = 'Perangkat ini sudah memberi rating. Terima kasih!';
+  if (rated()) return popup({ title: 'Beri rating', sub: done, yes: 'Tutup' });
+  popup({ title: 'Beri rating Lantunin', sub: 'Bagaimana Lantunin menurut Anda? Rating dan ulasan langsung tampil di situs ASKER.', yes: 'Kirim', no: 'Nanti saja', later() {} });
+  rateLater(); $('upr').hidden = false; let stars = 0, busy = false; const say = s => { $('urst').textContent = s; }, all = [...$('urb').children]; say(''); $('urn').value = $('uru').value = ''; $('ura').checked = $('urn').disabled = false;
+  all.forEach((l, i) => { l.classList.remove('on'); const r = l.firstElementChild; r.checked = false; r.onchange = () => { stars = i + 1; all.forEach((x, n) => x.classList.toggle('on', n <= i)); }; });
+  $('ura').onchange = () => { $('urn').disabled = $('ura').checked; };
+  $('upy').onclick = async () => {
+    const anonim = $('ura').checked, nama = $('urn').value.trim(); if (busy) return; if (!stars) return say('Pilih jumlah bintang dulu.'); if (!anonim && !nama) { $('urn').focus(); return say('Isi nama, atau pilih kirim sebagai anonim.'); }
+    busy = true; say('Mengirim…'); let r, j = {}; try { r = await fetch(DONASI + '/nilai', { method: 'POST', body: JSON.stringify({ perangkat: kode, bintang: stars, anonim, nama: anonim ? '' : nama, ulasan: $('uru').value }) }); j = await r.json(); } catch {} busy = false;
+    if (r?.ok || j.error === 'sudah') { store.set('lantuninRating', kode); $('up').close(); return note(r.ok ? 'Terima kasih! Rating Anda sudah tampil di situs ASKER.' : done); }
+    say({nama:'Nama ini tidak bisa dipakai. Ganti nama, atau pilih anonim.',link:'Ulasan tidak boleh memuat link.','terlalu sering':'Terlalu banyak rating dari jaringan ini. Coba lagi satu jam lagi.'}[j.error] || 'Belum terkirim. Periksa internet, lalu coba lagi.');
+  };
+}
+async function greet() { // rating dan donasi tidak pernah muncul bersamaan
+  if (greeted) return; greeted = true; const due = await rateDue(); if (await checkDonation() && !due) return; const ask = due ? rate : support;
+  if ($('up').open) return $('up').addEventListener('close', () => setTimeout(() => { if (!playing) ask(); }, 300), { once: true });
+  if (!playing && !chosen && $('res').hidden && document.activeElement !== $('term')) ask();
+}
+$('sup').hidden = $('rate').hidden = !PC; $('sup').onclick = support; $('rate').onclick = rate;
 $('ver').hidden = !PC; $('vern').textContent = `Versi ${VERSI}`; $('cek').onclick = () => checkUpdate(true);
 if (PC) {
   setTimeout(() => checkUpdate(), 1200); setInterval(() => checkUpdate(), 30 * 60e3); setInterval(() => offer(), 15e3);

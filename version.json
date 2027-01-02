@@ -1,8 +1,7 @@
 {
-  "version": "2.1",
+  "version": "2.2",
   "notes": [
-    "Ajakan dukungan hilang sendiri setelah donasi Anda masuk",
-    "Kode perangkat ditulis di kolom pesan Saweria"
+    "Beri rating dan ulasan langsung dari Lantunin, dengan nama atau anonim"
   ],
   "apk": {
     "version": "1.2",
